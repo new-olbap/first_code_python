@@ -6,7 +6,7 @@ import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import FloLogo, { FloMark } from "@/components/FloLogo";
 import Rotator from "./Rotator";
-import { Cube, Mark3D, RevealInit, ThemeToggle, themeScript } from "./Effects";
+import { Cube, Mark3D, MenuAutoClose, RevealInit, ThemeToggle, themeScript } from "./Effects";
 import s from "./site.module.css";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://flo-theta-gray.vercel.app";
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESC,
   alternates: { canonical: `${SITE}/` },
-  openGraph: { title: TITLE, description: DESC, url: `${SITE}/`, siteName: "Flo", locale: "fr_FR", type: "website", images: [{ url: `${SITE}/decouvrir/apercu.jpg`, width: 1200, height: 630 }] },
+  openGraph: { title: TITLE, description: DESC, url: `${SITE}/`, siteName: "Flo", locale: "fr_FR", type: "website", images: [{ url: `${SITE}/decouvrir/partage.jpg`, width: 1200, height: 630 }] },
   robots: { index: true, follow: true },
 };
 
@@ -61,6 +61,7 @@ export default function Decouvrir() {
       <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <RevealInit />
+      <MenuAutoClose />
 
       <header className={s.nav}>
         <div className={`${s.wrap} ${s.navIn}`}>
@@ -73,7 +74,7 @@ export default function Decouvrir() {
             <ThemeToggle />
           </div>
           <div className={s.mobileTheme}><ThemeToggle /></div>
-          <details className={s.menu}>
+          <details className={s.menu} data-menu>
             <summary aria-label="Menu"><span /><span /></summary>
             <div className={s.menuPanel}>
               <a href="#fonctions">Fonctionnalités</a><a href="#tarif">Tarif</a><a href="#questions">Questions</a>

@@ -41,6 +41,18 @@ export function RevealInit() {
   return null;
 }
 
+// Menu du téléphone : se referme quand on choisit un lien ou qu'on appuie sur Échap (sinon il reste ouvert par-dessus la page).
+export function MenuAutoClose() {
+  useEffect(() => {
+    const shut = () => document.querySelectorAll<HTMLDetailsElement>("details[data-menu][open]").forEach((d) => { d.open = false; });
+    const click = (e: MouseEvent) => { if ((e.target as Element).closest?.("details[data-menu] a")) shut(); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") shut(); };
+    document.addEventListener("click", click); document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("click", click); document.removeEventListener("keydown", key); };
+  }, []);
+  return null;
+}
+
 // Le symbole de Flo en relief : trois blocs (la colonne et les deux créneaux), qui se balancent et suivent la souris.
 const BOXES = [[0, 0, 11, 48], [14, 0, 26, 12], [14, 17, 18, 12]];
 const FACES = ["fr", "bk", "ri", "le", "to", "bo"] as const;
