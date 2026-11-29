@@ -53,8 +53,8 @@ Google relit le lien toutes les quelques heures, Apple environ toutes les heures
 - Un visiteur non connecté qui ouvre l’adresse principale (`/`) voit la page de présentation (`src/app/decouvrir`) ; un artisan connecté arrive sur son tableau de bord.
 - Référencement : `robots.txt` et `sitemap.xml` sont générés (`src/app/robots.ts`, `src/app/sitemap.ts`), avec des données structurées « logiciel » dans la page.
 - Quand Flo aura son nom de domaine, ajouter sur Vercel la variable `NEXT_PUBLIC_SITE_URL` (ex. `https://getflo.app`), puis redéployer.
-- Images : `public/decouvrir/` (vraies captures de Flo avec les données de démonstration, photos Unsplash).
-- Partie « cinéma » (`Cinema.tsx`) : un film piloté par le défilement (119 images WebP dans `public/decouvrir/film/`, tirées d’une vidéo libre Pexels), puis l’écran de Flo qui se redresse en 3D, les fonctions en défilement horizontal et les téléphones en parallaxe. GSAP (ScrollTrigger) et Lenis. Si le système demande moins d’animations, tout s’affiche sans effet.
+- Style : noir et blanc sur fond papier, filets fins, étiquettes en Geist Mono, une seule couleur (le vert des coches). Logo noir (`src/components/FloLogo.tsx`, couleur du texte par défaut).
+- Images : `public/decouvrir/` (vraies captures de Flo avec les données de démonstration).
 
 ## Inscription fermée : codes d'accès (migration 0010)
 
@@ -64,3 +64,10 @@ Google relit le lien toutes les quelques heures, Apple environ toutes les heures
 4. Les salariés invités depuis la page Équipe n'ont pas besoin de code.
 
 Les tests SQL des autres étapes coupent l'obligation du code le temps du test (tout est annulé à la fin) : ils demandent donc la migration 0010.
+
+## Adresse tapée par un client déjà connu (migration 0011)
+
+Supabase > **SQL Editor** : exécuter `supabase/migrations/0011_adresse_reservation.sql`, puis le test `supabase/tests/demandes_email.sql` (« OK : demandes par e-mail vérifiées »).
+Quand un client déjà dans FLO réserve avec une autre adresse, sa fiche ne change pas, mais l'adresse tapée apparaît en tête de la note du rendez-vous.
+
+Réglage Supabase à faire une fois : **Project Settings > Data API > Max rows = 50000** (par défaut 1000, ce qui coupait l'export, la détection des doublons et les statistiques sur 12 mois).

@@ -1,4 +1,4 @@
--- Test des demandes reçues par e-mail : à coller dans Supabase > SQL Editor > Run APRÈS la migration 0007.
+-- Test des demandes reçues par e-mail : à coller dans Supabase > SQL Editor > Run APRÈS les migrations 0007 et 0011.
 -- Tout le test s'annule à la fin. Résultat attendu : « OK : demandes par e-mail vérifiées ».
 do $test$
 declare
@@ -36,6 +36,14 @@ begin
     r2 := public.public_book(slug_a, svc, lundi, '11:00', 'Paul', 'Durand', '0611111111', 'paul@exemple.fr', null, null);
     reset role;
     assert r2 <> dem and (select source from public.requests where id = r2) = 'booking', 'deuxième réservation mal enregistrée';
+
+    -- Client connu qui donne une autre adresse : la fiche ne change pas, l'adresse arrive dans la note (migration 0011)
+    set local role anon;
+    r2 := public.public_book(slug_a, svc, lundi, '10:00', 'Paul', 'Durand', '0611111111', 'paul@exemple.fr', '12 rue des Lilas, Bordeaux', 'Sonnez deux fois');
+    reset role;
+    assert (select a2.notes from public.appointments a2 join public.requests q on q.appointment_id = a2.id where q.id = r2)
+           = E'Adresse indiquée : 12 rue des Lilas, Bordeaux\n\nSonnez deux fois', 'adresse tapée perdue';
+    assert (select address from public.customers where id = cli) is null, 'la fiche du client a été modifiée par un visiteur';
 
     raise exception using errcode = 'FL000';
   exception when sqlstate 'FL000' then null;

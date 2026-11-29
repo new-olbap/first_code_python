@@ -44,7 +44,8 @@ export default async function Statistiques({ searchParams }: { searchParams: Pro
   const done = all.filter((a) => a.status !== "cancelled");
   const annules = all.length - done.length;
   const prix = new Map((svc ?? []).map((s) => [s.id as string, (s.price_cents as number | null) ?? 0]));
-  const ca = done.reduce((s, a) => s + (a.service_id ? prix.get(a.service_id) ?? 0 : 0), 0);
+  // Seulement les rendez-vous confirmés : une demande en ligne restée sans réponse n'a rien rapporté.
+  const ca = done.filter((a) => a.status === "confirmed").reduce((s, a) => s + (a.service_id ? prix.get(a.service_id) ?? 0 : 0), 0);
   const minutes = done.reduce((s, a) => s + a.duration_minutes, 0);
   const traitees = (req ?? []).filter((r) => r.status !== "new");
   const acceptees = traitees.filter((r) => r.status === "accepted").length;

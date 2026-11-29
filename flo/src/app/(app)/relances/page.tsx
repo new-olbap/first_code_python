@@ -59,7 +59,7 @@ export default async function Relances() {
 
   // 3. Prospects sans aucun rendez-vous (hors ceux déjà listés ci-dessus)
   const pIds = (prospects ?? []).map((p) => p.id as string);
-  const { data: withAppt } = await sb.from("appointments").select("customer_id").in("customer_id", pIds);
+  const { data: withAppt } = await sb.from("appointments").select("customer_id").in("customer_id", pIds).neq("status", "cancelled"); // un rendez-vous annulé ou refusé n'empêche pas la relance
   const skip = new Set([...(withAppt ?? []).map((a) => a.customer_id), ...waitingRows.map((r) => r.customer!.id)]);
   const aRelancer: Row[] = ((prospects ?? []) as (Contact & { created_at: string })[]).filter((p) => !skip.has(p.id)).map((p) => ({
     key: p.id, c: p,
