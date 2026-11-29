@@ -64,3 +64,10 @@ Google relit le lien toutes les quelques heures, Apple environ toutes les heures
 4. Les salariés invités depuis la page Équipe n'ont pas besoin de code.
 
 Les tests SQL des autres étapes coupent l'obligation du code le temps du test (tout est annulé à la fin) : ils demandent donc la migration 0010.
+
+## Adresse tapée par un client déjà connu (migration 0011)
+
+Supabase > **SQL Editor** : exécuter `supabase/migrations/0011_adresse_reservation.sql`, puis le test `supabase/tests/demandes_email.sql` (« OK : demandes par e-mail vérifiées »).
+Quand un client déjà dans FLO réserve avec une autre adresse, sa fiche ne change pas, mais l'adresse tapée apparaît en tête de la note du rendez-vous.
+
+Réglage Supabase à faire une fois : **Project Settings > Data API > Max rows = 50000** (par défaut 1000, ce qui coupait l'export, la détection des doublons et les statistiques sur 12 mois).

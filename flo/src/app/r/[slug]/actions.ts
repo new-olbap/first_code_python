@@ -15,7 +15,8 @@ export async function publicBook(fd: FormData) {
   const back = `/r/${encodeURIComponent(slug)}?service=${encodeURIComponent(service)}&date=${encodeURIComponent(date)}&time=${encodeURIComponent(time)}`;
   const merci = `/r/${encodeURIComponent(slug)}/merci?date=${encodeURIComponent(date)}&time=${encodeURIComponent(time)}`;
   // Anti-robots : champ invisible rempli ou formulaire envoyé en moins de 2 s → on fait semblant d'accepter.
-  if (str(fd, "website") || Date.now() - Number(str(fd, "ts")) < 2000) redirect(merci);
+  const ts = Number(str(fd, "ts"));
+  if (str(fd, "website") || !ts || Date.now() - ts < 2000) redirect(merci); // ts absent = robot aussi
   if (fd.get("consent") !== "on") go(back, "erreur", "Merci d’accepter l’utilisation de vos coordonnées pour traiter la demande.");
 
   const sb = await createClient();
