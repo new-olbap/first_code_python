@@ -32,6 +32,18 @@ export async function updateSlug(fd: FormData) {
   go("/parametres", "info", "Adresse de réservation modifiée. Pensez à mettre à jour les liens déjà partagés.");
 }
 
+export async function updateEmailAlias(fd: FormData) {
+  const id = await orgId();
+  const alias = str(fd, "alias", 40).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  if (!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(alias)) go("/parametres", "erreur", "Adresse invalide : 3 à 40 caractères, lettres, chiffres et tirets.");
+  const sb = await createClient();
+  const { data, error } = await sb.from("organizations").update({ email_alias: alias }).eq("id", id).select("id");
+  if (error?.code === "23505") go("/parametres", "erreur", "Cette adresse est déjà prise : choisissez-en une autre.");
+  if (error?.code === "23514") go("/parametres", "erreur", "Cette adresse est réservée : choisissez-en une autre.");
+  if (error || !data?.length) go("/parametres", "erreur", "Modification impossible.");
+  go("/parametres", "info", "Adresse de réception modifiée. Mettez à jour le transfert dans votre messagerie.");
+}
+
 export async function updateProfile(fd: FormData) {
   const s = await getSession();
   if (!s) redirect("/connexion");

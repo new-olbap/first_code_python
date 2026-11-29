@@ -15,6 +15,7 @@
     "lucide-react": "^1.76.0",
     "motion": "^14.14.0",
     "next": "15.5.29",
+    "postal-mime": "4.1.4",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "recharts": "^3.11.0"

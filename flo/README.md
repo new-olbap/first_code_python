@@ -71,3 +71,20 @@ Supabase > **SQL Editor** : exécuter `supabase/migrations/0011_adresse_reservat
 Quand un client déjà dans FLO réserve avec une autre adresse, sa fiche ne change pas, mais l'adresse tapée apparaît en tête de la note du rendez-vous.
 
 Réglage Supabase à faire une fois : **Project Settings > Data API > Max rows = 50000** (par défaut 1000, ce qui coupait l'export, la détection des doublons et les statistiques sur 12 mois).
+
+## Demandes reçues automatiquement par e-mail (migration 0012)
+
+Chaque entreprise a une adresse de réception courte, créée toute seule (« Plomberie Martin » → `martin@<domaine>`).
+L'artisan garde son adresse : un filtre de sa messagerie envoie une copie des demandes de devis à cette adresse, et elles arrivent dans **Demandes**.
+Chemin d'un e-mail : messagerie de l'artisan → Cloudflare (Email Routing) → Worker `cloudflare/email-worker.js` → `/api/inbound` → `inbound_email()` dans Supabase.
+
+1. Supabase > **SQL Editor** : exécuter `supabase/migrations/0012_emails_entrants.sql`, puis le test `supabase/tests/emails_entrants.sql` (« OK : e-mails entrants vérifiés »).
+   Lire le secret : `select inbound_secret from public.flo_reglages;` (à ne donner qu'à Cloudflare).
+2. **Cloudflare** (gratuit) : ajouter le domaine, puis mettre chez le vendeur du domaine les 2 serveurs DNS donnés par Cloudflare.
+   - Email > **Email Routing** : activer. Adresses personnalisées (`contact@`, `alexandre@`…) → votre Gmail.
+   - Workers : créer un worker `flo-email`, coller `cloudflare/email-worker.js`, variables `FLO_URL` = `https://<domaine>/api/inbound` et `FLO_SECRET` (type Secret) = le secret.
+   - Email Routing > **Adresse fourre-tout (catch-all)** : Envoyer au worker `flo-email`.
+3. **Vercel** : variable `FLO_EMAIL_DOMAIN` = le domaine (ex. `getflo.eu`), puis Redeploy. La section « Recevoir les demandes par e-mail » apparaît alors dans Paramètres.
+4. Test : depuis une Gmail, écrire à `<adresse de l'entreprise>@<domaine>` un mail contenant « devis » → il apparaît dans Demandes.
+
+Noms réservés (jamais donnés à une entreprise) : voir `email_alias_reserved()` dans la migration. Le même e-mail reçu deux fois ne crée qu'une demande ; 200 e-mails par jour et par entreprise au maximum.
