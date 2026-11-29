@@ -38,7 +38,8 @@ export default async function Demandes({ searchParams }: { searchParams: Promise
         <details open={!!sp.email} className="border border-line">
           <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Ajouter une demande reçue par e-mail</summary>
           <form action={addEmailRequest} className="space-y-3 border-t border-line p-4">
-            <p className="text-xs text-muted">Copiez tout l’e-mail du client (avec la ligne « De : » si possible) et collez-le ici. Flo retrouve la fiche du client par son e-mail ou son téléphone, ou la crée.</p>
+            <p className="text-xs text-muted">Copiez tout l’e-mail du client (avec la ligne « De : » si possible) et collez-le ici. Flo retrouve la fiche du client par son e-mail ou son téléphone, ou la crée.
+              {process.env.FLO_EMAIL_DOMAIN && <> Pour ne plus coller à la main : <Link href="/parametres" className="text-ink underline">recevez-les automatiquement</Link>.</>}</p>
             <textarea name="texte" required maxLength={20000} placeholder={"De : Paul Durand <paul.durand@exemple.fr>\nObjet : Fuite sous l’évier\n\nBonjour, vous pourriez passer cette semaine ?\n06 12 34 56 78"} className={`${inputCls} min-h-40`} />
             <button className={primaryBtn}>Ajouter la demande</button>
           </form>

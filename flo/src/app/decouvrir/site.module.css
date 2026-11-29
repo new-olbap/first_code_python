@@ -188,7 +188,10 @@
   .mobileTheme { display: block; margin-left: auto; margin-right: 8px; }
   .menu summary { list-style: none; cursor: pointer; display: grid; gap: 6px; padding: 12px 4px; }
   .menu summary::-webkit-details-marker { display: none; }
-  .menu summary span { display: block; width: 20px; height: 1.5px; background: var(--ink); }
+  .menu summary span { display: block; width: 20px; height: 1.5px; background: var(--ink); transition: transform 0.2s ease; }
+  /* Ouvert : les deux traits forment une croix */
+  .menu[open] summary span:first-child { transform: translateY(3.75px) rotate(45deg); }
+  .menu[open] summary span:last-child { transform: translateY(-3.75px) rotate(-45deg); }
   .menuPanel { position: absolute; left: 0; right: 0; top: 64px; display: grid; gap: 4px; padding: 12px 16px 20px; background: var(--canvas); border-bottom: 1px solid var(--line); }
   .menuPanel a:not(.btn) { padding: 12px 0; font-size: 16px; border-bottom: 1px solid var(--line); }
   .menuPanel .btn { margin-top: 12px; }

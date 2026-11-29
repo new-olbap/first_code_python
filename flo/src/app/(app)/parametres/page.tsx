@@ -4,7 +4,10 @@ import Card from "@/components/Card";
 import { Field, Notice, inputCls, primaryBtn, secondaryBtn } from "@/components/ui";
 import { createClient, getSession } from "@/lib/supabase/server";
 import CopyButton from "@/components/CopyButton";
-import { deleteMyAccount, resetCalendar, updateOrganization, updateProfile, updateSlug } from "./actions";
+import { deleteMyAccount, resetCalendar, updateEmailAlias, updateOrganization, updateProfile, updateSlug } from "./actions";
+
+// Mots qui font passer un e-mail dans Flo (filtre Gmail de l'artisan).
+const FILTRE = "devis OR rendez-vous OR intervention OR dépannage OR fuite OR panne";
 
 export default async function Parametres({ searchParams }: { searchParams: Promise<{ erreur?: string; info?: string }> }) {
   const session = (await getSession())!;
@@ -12,6 +15,12 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
   const canEdit = session.role !== "member";
   const sb = await createClient();
   const { data } = await sb.from("organizations").select("trade, address").eq("id", org.id).single();
+  // Adresse de réception : seulement une fois le domaine des e-mails réglé (variable FLO_EMAIL_DOMAIN sur Vercel, après la migration 0012).
+  const domain = process.env.FLO_EMAIL_DOMAIN;
+  const { data: mail } = domain ? await sb.from("organizations").select("email_alias, inbound_notice, inbound_notice_at").eq("id", org.id).single() : { data: null };
+  const inbox = domain && mail?.email_alias ? `${mail.email_alias}@${domain}` : null;
+  const notice = mail?.inbound_notice_at && Date.now() - new Date(mail.inbound_notice_at).getTime() < 7 * 864e5
+    ? (mail.inbound_notice as { code: string | null; link: string | null }) : null;
   const h = await headers();
   const site = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}/r/`;
   const { data: token } = await sb.rpc("my_calendar_token");
@@ -49,6 +58,50 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
             <p className="text-xs text-muted">Lettres, chiffres et tirets. Attention : l’ancien lien ne fonctionnera plus.</p>
             <button className={secondaryBtn}>Changer l’adresse</button>
           </form>
+        </Card>
+      )}
+
+      {inbox && (
+        <Card className="space-y-4">
+          <h2 className="text-lg font-semibold">Recevoir les demandes par e-mail</h2>
+          <p className="text-sm text-muted">
+            Gardez votre adresse habituelle. Votre messagerie envoie une copie des demandes de devis à l’adresse ci-dessous,
+            et elles arrivent toutes seules dans <Link href="/demandes" className="text-ink underline">Demandes</Link>, avec la fiche du client remplie.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <code className="bg-surface px-3 py-2 font-mono text-sm">{inbox}</code>
+            <CopyButton text={inbox} label="Copier l’adresse" />
+          </div>
+          {notice && (
+            <div className="space-y-2 border border-accent-2 p-4">
+              <p className="text-sm font-semibold">Gmail demande de confirmer le transfert vers cette adresse.</p>
+              {notice.code && <p className="text-sm">Code de confirmation : <strong className="font-mono text-base">{notice.code}</strong></p>}
+              {notice.link && <a href={notice.link} target="_blank" rel="noopener noreferrer" className={primaryBtn}>Confirmer le transfert</a>}
+            </div>
+          )}
+          <details className="border border-line">
+            <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Comment faire dans Gmail (5 minutes, sur ordinateur)</summary>
+            <ol className="list-decimal space-y-2 border-t border-line px-8 py-4 text-sm text-muted">
+              <li>Dans Gmail, roue dentée › <strong className="text-ink">Voir tous les paramètres</strong> › onglet <strong className="text-ink">Transfert et POP/IMAP</strong>.</li>
+              <li><strong className="text-ink">Ajouter une adresse de transfert</strong> : collez l’adresse ci-dessus, puis Suivant › Continuer › OK.</li>
+              <li>Revenez sur cette page : le code de confirmation de Gmail s’affiche ici. Recopiez-le dans Gmail (ou cliquez sur « Confirmer le transfert »). Laissez « Désactiver le transfert » coché.</li>
+              <li>Dans la barre de recherche de Gmail, cliquez sur l’icône des réglages › dans <strong className="text-ink">Contient les mots</strong>, collez les mots ci-dessous › <strong className="text-ink">Créer un filtre</strong>.</li>
+              <li>Cochez <strong className="text-ink">Transférer à</strong>, choisissez l’adresse Flo, puis <strong className="text-ink">Créer un filtre</strong>.</li>
+            </ol>
+            <div className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-3">
+              <code className="bg-surface px-3 py-2 font-mono text-xs">{FILTRE}</code>
+              <CopyButton text={FILTRE} label="Copier les mots" />
+            </div>
+            <p className="border-t border-line px-4 py-3 text-xs text-muted">Seuls les e-mails qui contiennent ces mots passent dans Flo ; les autres restent seulement dans votre boîte.</p>
+          </details>
+          {canEdit && (
+            <form action={updateEmailAlias} className="flex flex-wrap items-end gap-2">
+              <div><label className="block text-sm font-medium" htmlFor="alias">Changer le début de l’adresse</label>
+                <input id="alias" name="alias" defaultValue={mail?.email_alias ?? ""} required minLength={3} maxLength={40} className={`${inputCls} mt-1 max-w-xs font-mono`} /></div>
+              <button className={secondaryBtn}>Changer</button>
+              <p className="w-full text-xs text-muted">Court et facile à dire : le nom de famille ou de l’entreprise. Pensez à mettre à jour le filtre de votre messagerie.</p>
+            </form>
+          )}
         </Card>
       )}
 
