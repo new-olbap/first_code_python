@@ -195,6 +195,20 @@ export default function Decouvrir() {
           </div>
         </section>
 
+        {/* Qui a créé Flo, et à quoi ça sert */}
+        <section className={`${s.wrap} ${s.sec} ${s.about}`} id="createur">
+          <div data-reveal>
+            <p className={s.cardLabel}>Qui a créé Flo</p>
+            <h2 className={s.h2}>Créé à Bordeaux par Alexandre Daniel Ducamp</h2>
+          </div>
+          <div className={s.aboutText} data-reveal>
+            <p className={s.statement}><b>Un artisan sur un chantier ne peut pas répondre au téléphone.</b> Alors ses clients attendent, rappellent, ou appellent quelqu’un d’autre. Flo est né de ce constat.</p>
+            <p>Flo prend les rendez-vous à votre place. Vos clients réservent en ligne, seulement dans vos horaires, et reçoivent un rappel la veille. Vous retrouvez tout dans votre agenda, sur votre téléphone.</p>
+            <p>Les demandes reçues par e-mail sont rangées au même endroit, les entretiens annuels sont relancés tout seuls, et vos clients contents sont invités à laisser un avis Google.</p>
+            <p>J’installe Flo moi-même avec chaque artisan, et je réponds directement à vos questions.</p>
+          </div>
+        </section>
+
         <section className={`${s.wrap} ${s.sec}`} id="questions">
           <h2 className={s.h2} data-reveal>Questions fréquentes</h2>
           <div className={s.faq} data-reveal>

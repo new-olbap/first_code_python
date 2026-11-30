@@ -20,6 +20,7 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
     sb.from("organizations").select("phone, sms_reminders").eq("id", org.id).maybeSingle(),
     sb.from("profiles").select("morning_digest").eq("id", session.user.id).maybeSingle(),
   ]);
+  const { data: avis } = await sb.from("organizations").select("google_review_url").eq("id", org.id).maybeSingle(); // migration 0015
   // Adresse de réception : seulement une fois le domaine des e-mails réglé (variable FLO_EMAIL_DOMAIN sur Vercel, après la migration 0012).
   const domain = process.env.FLO_EMAIL_DOMAIN;
   const { data: mail } = domain ? await sb.from("organizations").select("email_alias, inbound_notice, inbound_notice_at").eq("id", org.id).single() : { data: null };
@@ -51,9 +52,16 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
               <Field label="Téléphone de l’entreprise (donné aux clients dans les SMS)" name="phone" type="tel" defaultValue={rdv.phone ?? ""} maxLength={30} autoComplete="tel" />
               <label className="flex items-start gap-2 self-end pb-2 text-sm">
                 <input type="checkbox" name="sms_reminders" defaultChecked={rdv.sms_reminders} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--ink)]" />
-                Envoyer un SMS de rappel aux clients la veille de leur rendez-vous
+                SMS automatiques aux clients : rappel la veille, demande d’avis, entretien annuel
               </label>
             </>)}
+            {avis && (
+              <div className="sm:col-span-2">
+                <input type="hidden" name="avis_options" value="1" />
+                <Field label="Lien pour laisser un avis Google (fiche Google › Demander des avis)" name="google_review_url" type="url" defaultValue={avis.google_review_url ?? ""} maxLength={300} placeholder="https://g.page/r/…/review" />
+                <p className="mt-1 text-xs text-muted">Le soir de l’intervention, le client reçoit un SMS avec ce lien, une seule fois.</p>
+              </div>
+            )}
           </fieldset>
           {canEdit ? <button className={primaryBtn}>Enregistrer</button> : <p className="text-xs text-muted">Seuls le propriétaire et les administrateurs peuvent modifier l’entreprise.</p>}
         </form>

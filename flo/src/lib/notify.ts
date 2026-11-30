@@ -35,10 +35,17 @@ export type Rdv = { org: string; orgPhone?: string | null; day: string; time: st
 const quoi = (r: Rdv) => (r.service ? ` (${r.service})` : "");
 const appel = (r: Rdv) => (r.orgPhone ? ` Un empêchement ? Appelez le ${r.orgPhone}.` : "");
 
+// lien : la page où le client annule ou déplace son rendez-vous (/rdv/<jeton>).
+const changer = (r: Rdv, lien?: string) => (lien ? ` Annuler ou déplacer : ${lien}` : appel(r));
+const mois = (iso: string) => fmt(iso, { month: "long", year: "numeric" });
+
 export const smsTexts = {
-  confirme: (r: Rdv) => `${r.org} : votre rendez-vous du ${jour(r.day)} à ${heure(r.time)}${quoi(r)} est confirmé.${appel(r)}`,
+  confirme: (r: Rdv, lien?: string) => `${r.org} : votre rendez-vous du ${jour(r.day)} à ${heure(r.time)}${quoi(r)} est confirmé.${changer(r, lien)}`,
   refuse: (r: Rdv, lien: string) => `${r.org} : le créneau du ${jour(r.day)} à ${heure(r.time)} n'est plus disponible. Choisissez-en un autre ici : ${lien}`,
-  rappel: (r: Rdv) => `Rappel ${r.org} : rendez-vous demain, ${jour(r.day)}, à ${heure(r.time)}${quoi(r)}.${appel(r)}`,
+  rappel: (r: Rdv, lien?: string) => `Rappel ${r.org} : rendez-vous demain, ${jour(r.day)}, à ${heure(r.time)}${quoi(r)}.${changer(r, lien)}`,
+  avis: (org: string, url: string, prenom?: string | null) => `Merci${prenom ? ` ${prenom}` : ""} d'avoir fait appel à ${org} ! Votre avis nous aide beaucoup : ${url}`,
+  entretien: (org: string, service: string, dernier: string, lien: string) =>
+    `${org} : votre prochain ${service.charAt(0).toLowerCase()}${service.slice(1)} est à prévoir (dernier passage : ${mois(dernier)}). Réservez votre créneau : ${lien}`,
 };
 
 async function brevo(path: string, body: unknown) {

@@ -111,3 +111,13 @@ SMS seulement vers les mobiles (06, 07, numéros étrangers), jamais vers les nu
 1. Supabase > **SQL Editor** : exécuter `supabase/migrations/0014_rappels.sql`, puis le test `supabase/tests/rappels_sms.sql`. Lire le secret : `select cron_secret from public.flo_reglages;`
 2. **Brevo** (brevo.com) : créer le compte, enregistrer l'expéditeur SMS « FLO » pour la France, acheter des crédits SMS ; pour les e-mails, ajouter le domaine (getflo.eu) et ses enregistrements DNS dans Cloudflare. Créer une clé d'API.
 3. **Vercel** : `BREVO_API_KEY` (la clé), `MAIL_FROM` (ex. `bonjour@getflo.eu`), `CRON_SECRET` (le secret lu à l'étape 1), facultatif `SMS_SENDER` (par défaut `FLO`), puis Redeploy. Les horaires sont dans `vercel.json` (16 h et 5 h en heure UTC).
+
+## Avis Google, annulation par le client, entretien annuel, matin ou après-midi, tournée (migration 0015)
+
+- **Le client annule ou déplace lui-même** : les SMS de confirmation et de rappel contiennent un lien court `/rdv/<jeton>`. Le client y annule (jusqu'à 2 h avant), ou annule puis choisit un autre créneau. L'artisan le voit dans l'agenda et dans son point du matin.
+- **Avis Google** : le soir de l'intervention (tâche de 17 h), SMS au client avec le lien d'avis de l'entreprise (Paramètres), une seule fois par client.
+- **Entretien annuel** : SMS 30 jours avant l'échéance (prestations avec « à refaire tous les … mois »), avec le lien de réservation, une fois par échéance.
+- **Matin ou après-midi** : sur la page de réservation, le client choisit le moment, puis l'heure.
+- **Itinéraire du jour** (vue Jour de l'agenda) : mes rendez-vous avec une adresse, dans l'ordre, ouverts dans Google Maps.
+
+Supabase > **SQL Editor** : exécuter `supabase/migrations/0015_avis_annulation_entretien.sql`, puis le test `supabase/tests/avis_annulation.sql`. Les SMS partent avec la configuration Brevo de la migration 0014.

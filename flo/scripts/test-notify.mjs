@@ -33,4 +33,11 @@ assert.ok(!/[’êâîôû]/.test(rappel));
 assert.equal(smsTexts.confirme({ ...r, orgPhone: null, service: null }), "Plomberie Martin : votre rendez-vous du mardi 1 décembre à 9h00 est confirmé.");
 assert.match(smsTexts.refuse(r, "https://flo.example/r/martin"), /n'est plus disponible\. Choisissez-en un autre ici : https:\/\/flo\.example\/r\/martin$/);
 assert.ok(gsm(smsTexts.confirme(r)).length <= 160);
+// Lien « annuler ou déplacer » : remplace le téléphone, et le rappel tient en un SMS avec un domaine court
+const rappelLien = gsm(smsTexts.rappel(r, "https://getflo.eu/rdv/0123456789ab"));
+assert.ok(rappelLien.endsWith("Annuler ou déplacer : https://getflo.eu/rdv/0123456789ab") && !rappelLien.includes("Appelez"));
+assert.ok(rappelLien.length <= 160, `rappel avec lien trop long : ${rappelLien.length}`);
+assert.equal(smsTexts.avis("Plomberie Martin", "https://g.page/r/x/review", "Léa"), "Merci Léa d'avoir fait appel à Plomberie Martin ! Votre avis nous aide beaucoup : https://g.page/r/x/review");
+assert.equal(gsm(smsTexts.entretien("Plomberie Martin", "Entretien chaudière", "2025-12-10", "https://getflo.eu/r/martin")),
+  "Plomberie Martin : votre prochain entretien chaudière est à prévoir (dernier passage : décembre 2025). Réservez votre créneau : https://getflo.eu/r/martin");
 console.log("OK : SMS et WhatsApp vérifiés");

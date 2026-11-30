@@ -19,7 +19,10 @@ export async function updateOrganization(fd: FormData) {
   if (phone && !isPhone(phone)) go("/parametres", "erreur", "Numéro de téléphone invalide.");
   // Champs de la migration 0014, envoyés seulement quand la page les affiche.
   const rdv = fd.has("rdv_options") ? { phone: phone || null, sms_reminders: fd.get("sms_reminders") === "on" } : {};
-  const { data } = await sb.from("organizations").update({ name, trade: str(fd, "trade", 80) || null, address: str(fd, "address", 300) || null, ...rdv }).eq("id", id).select("id");
+  const review = str(fd, "google_review_url", 300);
+  if (review && !/^https:\/\/\S{4,}$/.test(review)) go("/parametres", "erreur", "Le lien d’avis Google doit commencer par https://");
+  const avis = fd.has("avis_options") ? { google_review_url: review || null } : {};
+  const { data } = await sb.from("organizations").update({ name, trade: str(fd, "trade", 80) || null, address: str(fd, "address", 300) || null, ...rdv, ...avis }).eq("id", id).select("id");
   if (!data?.length) go("/parametres", "erreur", "Modification impossible.");
   go("/parametres", "info", "Entreprise mise à jour.");
 }

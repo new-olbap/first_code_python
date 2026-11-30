@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Navigation, Plus } from "lucide-react";
 import Card from "@/components/Card";
 import { Notice, primaryBtn, secondaryBtn } from "@/components/ui";
 import { addDays, addMonths, fmt, isIsoDate, nowTimeIn, startOfMonth, startOfWeek, todayIn } from "@/lib/dates";
@@ -31,15 +31,22 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
   const byDay = new Map<string, AgendaRow[]>();
   for (const a of (data ?? []) as AgendaRow[]) byDay.set(a.day, [...(byDay.get(a.day) ?? []), a]);
   const url = (v: Vue, d: string) => `/agenda?vue=${v}&date=${d}`;
+  // Tournée du jour (vue Jour) : mes rendez-vous avec une adresse, dans l'ordre, ouverts dans Google Maps depuis ma position.
+  // shortcut: 10 arrêts au plus (limite de Google Maps), sans optimiser l'ordre ; à revoir si les artisans s'en servent.
+  const stops = vue === "jour" ? (byDay.get(date) ?? []).filter((a) => a.staff_id === session.user.id && a.status !== "cancelled" && a.customer_address).map((a) => a.customer_address!).slice(0, 10) : [];
+  const tournee = stops.length ? `https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", travelmode: "driving", destination: stops.at(-1)!, ...(stops.length > 1 ? { waypoints: stops.slice(0, -1).join("|") } : {}) })}` : null;
 
   return (
     <main className="space-y-5">
       <Card className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-bold first-letter:uppercase">{title}</h1>
-          <Link href={`/agenda/nouveau?date=${vue === "jour" ? date : today}`} className={`${primaryBtn} flex items-center gap-2`}>
-            <Plus size={18} aria-hidden /> Nouveau RDV
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            {tournee && <a href={tournee} target="_blank" rel="noopener noreferrer" className={`${secondaryBtn} flex items-center gap-2`}><Navigation size={18} aria-hidden /> Itinéraire du jour ({stops.length})</a>}
+            <Link href={`/agenda/nouveau?date=${vue === "jour" ? date : today}`} className={`${primaryBtn} flex items-center gap-2`}>
+              <Plus size={18} aria-hidden /> Nouveau RDV
+            </Link>
+          </div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex gap-1">

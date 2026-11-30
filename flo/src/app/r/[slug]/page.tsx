@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { publicBook } from "./actions";
 
 type Info = { name: string; trade: string | null; timezone: string; services: { id: string; name: string; duration_minutes: number; price_cents: number | null }[] };
-type SP = { service?: string; date?: string; time?: string; erreur?: string };
+type SP = { service?: string; date?: string; moment?: string; time?: string; erreur?: string };
 
 async function getInfo(slug: string) {
   const sb = await createClient();
@@ -45,6 +45,12 @@ export default async function Reserver({ params, searchParams }: { params: Promi
   }
   const date = isIsoDate(sp.date) && byDay.has(sp.date) ? sp.date : [...byDay.keys()][0];
   const time = date && sp.time && byDay.get(date)?.includes(sp.time) ? sp.time : null;
+  // Matin ou après-midi d'abord, puis les heures de ce moment-là (choisi d'office s'il n'y en a qu'un).
+  const slots = date ? byDay.get(date)! : [];
+  const parMoment = { matin: slots.filter((t) => t < "12:00"), aprem: slots.filter((t) => t >= "12:00") };
+  const moment = time ? (time < "12:00" ? "matin" : "aprem")
+    : sp.moment === "matin" || sp.moment === "aprem" ? sp.moment
+    : !parMoment.aprem.length ? "matin" : !parMoment.matin.length ? "aprem" : null;
   const choice = (on: boolean) => `border px-3 py-2 text-sm font-medium transition ${on ? "border-ink bg-ink text-bg" : "border-line bg-surface hover:border-white/40"}`;
 
   return (
@@ -86,17 +92,31 @@ export default async function Reserver({ params, searchParams }: { params: Promi
       )}
 
       {service && date && (
-        <Step n={3} title={`Heure — ${fmt(date, { weekday: "long", day: "numeric", month: "long" })}`}>
+        <Step n={3} title={`Moment — ${fmt(date, { weekday: "long", day: "numeric", month: "long" })}`}>
+          <div className="grid grid-cols-2 gap-2">
+            {([["matin", "Matin", "avant midi"], ["aprem", "Après-midi", "à partir de midi"]] as const).map(([k, label, sub]) => parMoment[k].length ? (
+              <Link key={k} href={`${base}?service=${service.id}&date=${date}&moment=${k}`} className={`${choice(k === moment)} text-center`}>
+                <span className="block font-semibold">{label}</span><span className="block text-xs opacity-80">{sub}</span>
+              </Link>
+            ) : (
+              <span key={k} className="border border-line px-3 py-2 text-center text-sm text-muted opacity-60"><span className="block font-semibold">{label}</span><span className="block text-xs">complet</span></span>
+            ))}
+          </div>
+        </Step>
+      )}
+
+      {service && date && moment && (
+        <Step n={4} title={`Heure — ${moment === "matin" ? "le matin" : "l’après-midi"}`}>
           <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-            {byDay.get(date)!.map((t) => (
-              <Link key={t} href={`${base}?service=${service.id}&date=${date}&time=${t}`} className={`${choice(t === time)} text-center`}>{t}</Link>
+            {parMoment[moment].map((t) => (
+              <Link key={t} href={`${base}?service=${service.id}&date=${date}&moment=${moment}&time=${t}`} className={`${choice(t === time)} text-center`}>{t}</Link>
             ))}
           </div>
         </Step>
       )}
 
       {service && date && time && (
-        <Step n={4} title="Vos coordonnées">
+        <Step n={5} title="Vos coordonnées">
           <p className="bg-surface px-4 py-3 text-sm">
             <strong>{service.name}</strong> le <strong>{fmt(date, { weekday: "long", day: "numeric", month: "long" })}</strong> à <strong>{time}</strong>
           </p>
