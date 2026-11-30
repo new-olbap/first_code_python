@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- captures de Flo déjà optimisées en WebP dans /public/decouvrir */
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CONTACT, TARIF, eur, mensualite } from "@/lib/tarif";
+import { CONTACT, TARIF, eur } from "@/lib/tarif";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import FloLogo, { FloMark } from "@/components/FloLogo";
@@ -11,7 +11,7 @@ import s from "./site.module.css";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://flo-theta-gray.vercel.app";
 const TITLE = "Flo — Logiciel de prise de rendez-vous pour artisans";
-const DESC = "Agenda, réservation en ligne, demandes reçues par e-mail et relances d’entretien : Flo organise les rendez-vous des artisans. Paiement unique, données hébergées en France.";
+const DESC = "Agenda, réservation en ligne, demandes reçues par e-mail et relances d’entretien : Flo organise les rendez-vous des artisans. Abonnement sans engagement, données hébergées en Europe.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -26,12 +26,12 @@ const demo = `mailto:${CONTACT}?subject=${encodeURIComponent("Démonstration de 
 const METIERS = ["Plombiers", "Chauffagistes", "Électriciens", "Pisciniers", "Paysagistes", "Serruriers", "Climaticiens"];
 
 const FAQ = [
-  ["Faut-il payer un abonnement ?", `Non. Flo se paie une seule fois : ${eur(TARIF.lancement)} pour les ${TARIF.places} premiers artisans, puis ${eur(TARIF.normal)}, en une fois ou en ${TARIF.fois} virements sans frais. Les mises à jour sont comprises.`],
+  ["Combien coûte Flo ?", `${eur(TARIF.mois)} par mois, sans engagement : vous arrêtez quand vous voulez. Les ${TARIF.places} premiers artisans gardent ${eur(TARIF.lancement)} par mois, à vie. L’installation, les mises à jour et l’assistance sont comprises.`],
   ["Mes clients doivent-ils créer un compte ?", "Non. Ils ouvrent votre page de réservation, choisissent une prestation et un créneau, et laissent leurs coordonnées. C’est tout."],
   ["Est-ce que ça marche sur téléphone ?", "Oui. Flo s’utilise dans le navigateur, sur téléphone comme sur ordinateur, sans application à installer. Vos rendez-vous peuvent aussi s’afficher dans Google Agenda, sur l’iPhone ou dans Outlook."],
   ["Je ne suis pas à l’aise avec l’informatique.", "Pas besoin : on installe Flo avec vous, on ajoute vos prestations et vos clients, et on place votre lien de réservation sur votre fiche Google et votre site."],
   ["Je travaille en équipe, c’est possible ?", "Oui, avec autant de personnes que vous voulez. Chacun a son agenda, et vous choisissez qui peut modifier l’entreprise."],
-  ["Où sont mes données ?", "Elles sont hébergées en France. Vous pouvez exporter vos clients à tout moment, et supprimer votre compte et vos données quand vous le souhaitez."],
+  ["Où sont mes données ?", "Elles sont hébergées dans l’Union européenne. Vous pouvez exporter vos clients à tout moment, et supprimer votre compte et vos données quand vous le souhaitez."],
 ];
 
 const Check = () => <svg className={s.check} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M3 8.5l3 3 7-7" /></svg>;
@@ -54,7 +54,7 @@ function Feature({ title, strong, rest, items, children, rev, id }: { title: str
 export default function Decouvrir() {
   const jsonLd = {
     "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Flo", applicationCategory: "BusinessApplication", operatingSystem: "Web",
-    description: DESC, url: `${SITE}/`, inLanguage: "fr", offers: { "@type": "Offer", price: TARIF.lancement, priceCurrency: "EUR" },
+    description: DESC, url: `${SITE}/`, inLanguage: "fr", offers: { "@type": "Offer", price: TARIF.mois, priceCurrency: "EUR", priceSpecification: { "@type": "UnitPriceSpecification", price: TARIF.mois, priceCurrency: "EUR", unitText: "mois" } },
   };
   return (
     <div className={`${s.page} ${GeistSans.variable} ${GeistMono.variable}`}>
@@ -156,7 +156,7 @@ export default function Decouvrir() {
             <article className={`${s.card} ${s.dark}`} data-reveal style={{ "--d": 2 } as React.CSSProperties}>
               <p className={s.cardLabel}>Données</p>
               <div className={s.mini}><Cube faces={["FR", "RGPD", "FR", "UE", "", ""]} /></div>
-              <h3 className={s.h4}>Hébergé en France</h3><p className={s.small}>Export de vos clients et suppression de vos données à tout moment.</p>
+              <h3 className={s.h4}>Hébergé en Europe</h3><p className={s.small}>Export de vos clients et suppression de vos données à tout moment.</p>
             </article>
           </div>
         </section>
@@ -173,12 +173,12 @@ export default function Decouvrir() {
 
         {/* Tarif */}
         <section className={`${s.wrap} ${s.sec}`} id="tarif">
-          <h2 className={s.h2} data-reveal>Un seul paiement, à vie</h2>
+          <h2 className={s.h2} data-reveal>Un abonnement simple, sans engagement</h2>
           <div className={s.priceGrid}>
             <div className={`${s.card} ${s.price}`} data-reveal>
               <p className={s.cardLabel}>Offre de lancement · {TARIF.places} premiers artisans</p>
-              <div className={s.amount}>{eur(TARIF.lancement)} <s>{eur(TARIF.normal)}</s></div>
-              <p className={s.small}>ou {TARIF.fois} × {eur(mensualite(TARIF.lancement))}, sans frais. TVA non applicable, art. 293 B du CGI.</p>
+              <div className={s.amount}>{eur(TARIF.lancement)}<small style={{ fontSize: "0.35em", fontWeight: 500, letterSpacing: 0 }}> / mois</small> <s>{eur(TARIF.mois)}</s></div>
+              <p className={s.small}>par mois, gardé à vie. Ensuite {eur(TARIF.mois)} par mois. Sans engagement. TVA non applicable, art. 293 B du CGI.</p>
               <ul className={s.ticks}>
                 <li><Check />Agenda, réservation en ligne, demandes</li><li><Check />Relances d’entretien et statistiques</li>
                 <li><Check />Équipe : membres illimités</li><li><Check />Synchronisation avec le téléphone</li>
@@ -190,7 +190,7 @@ export default function Decouvrir() {
               </div>
             </div>
             <aside className={s.side} data-reveal>
-              <p className={s.statement}><b>Rentabilisé dès les premiers rendez-vous gagnés.</b> Un entretien relancé à temps ou une demande qui n’est plus oubliée suffit souvent à couvrir le prix.</p>
+              <p className={s.statement}><b>Rentabilisé dès le premier rendez-vous gagné.</b> Un entretien relancé à temps ou une demande qui n’est plus oubliée suffit à payer le mois.</p>
             </aside>
           </div>
         </section>
@@ -214,7 +214,7 @@ export default function Decouvrir() {
           <div><h4>Métiers</h4><ul>{METIERS.slice(0, 4).map((m) => <li key={m}>{m}</li>)}</ul></div>
           <div><h4>Informations</h4><ul><li><Link href="/mentions-legales">Mentions légales</Link></li><li><Link href="/cgu">Conditions d’utilisation</Link></li><li><Link href="/confidentialite">Confidentialité</Link></li><li><a href={`mailto:${CONTACT}`}>Contact</a></li></ul></div>
         </div>
-        <div className={`${s.wrap} ${s.legal}`}><span className={s.brand}><FloLogo size={16} /></span><span>Conçu en France, données hébergées en France · © {new Date().getFullYear()}</span></div>
+        <div className={`${s.wrap} ${s.legal}`}><span className={s.brand}><FloLogo size={16} /></span><span>Conçu en France, données hébergées en Europe · © {new Date().getFullYear()}</span></div>
       </footer>
     </div>
   );

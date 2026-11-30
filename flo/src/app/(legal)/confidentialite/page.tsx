@@ -23,7 +23,7 @@ export default function Confidentialite() {
         <li>Sécuriser le service et lutter contre les abus (intérêt légitime).</li>
       </ul>
       <h2>Qui y a accès ?</h2>
-      <p>Uniquement les membres de l’entreprise concernée — chaque entreprise est isolée des autres — et nos prestataires techniques : <strong>Supabase</strong> (base de données et connexion) et <strong>Vercel</strong> (hébergement). <A>ajouter le prestataire d’envoi d’e-mails quand il sera branché</A>. Les données sont stockées et traitées sur des serveurs situés à Paris. Ces prestataires étant des sociétés américaines, un accès depuis l’étranger reste possible pour leurs besoins techniques ; il est encadré par <A>clauses contractuelles types / Data Privacy Framework — à vérifier</A>.</p>
+      <p>Uniquement les membres de l’entreprise concernée — chaque entreprise est isolée des autres — et nos prestataires techniques : <strong>Supabase</strong> (base de données et connexion) et <strong>Vercel</strong> (hébergement). <A>ajouter le prestataire d’envoi d’e-mails quand il sera branché</A>. Les données sont stockées en Irlande et traitées à Paris, dans l’Union européenne. Ces prestataires étant des sociétés américaines, un accès depuis l’étranger reste possible pour leurs besoins techniques ; il est encadré par <A>clauses contractuelles types / Data Privacy Framework — à vérifier</A>.</p>
       <h2>Combien de temps ?</h2>
       <ul>
         <li>Compte et données de l’entreprise : tant que le compte est actif, puis supprimés avec le compte.</li>
