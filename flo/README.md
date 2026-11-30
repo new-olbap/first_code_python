@@ -98,3 +98,16 @@ La session du visiteur est marquée « visite » : la base refuse alors tout ajo
 2. **Vercel** : variables `DEMO_EMAIL` et `DEMO_PASSWORD` (celles de `.env.local`), puis Redeploy.
 
 shortcut: un visiteur très technique peut encore changer le mot de passe du compte de démo par l'API d'authentification de Supabase (hors de la base). Si `/demo` affiche « La démo n'est pas disponible », remettre le mot de passe dans Supabase > Authentication > Users.
+
+## Rendez-vous : SMS au client, rappel la veille, point du matin (migration 0014)
+
+- **WhatsApp** : bouton « Répondre sur WhatsApp » à côté de l'e-mail et du SMS (Demandes, Relances), et sur la fiche d'un rendez-vous. Le message part du téléphone de l'artisan.
+- **Réservation acceptée ou refusée** (Demandes ou Agenda) : le client reçoit un SMS, avec un lien pour choisir un autre créneau en cas de refus.
+- **Rappel la veille** : tous les jours vers 17 h, SMS aux clients qui ont un rendez-vous confirmé le lendemain. Réglable par entreprise dans Paramètres.
+- **Point du matin** : tous les jours vers 6 h, e-mail à chaque membre avec ses rendez-vous du jour et les demandes à traiter. Désactivable dans Paramètres > Mon profil.
+
+SMS seulement vers les mobiles (06, 07, numéros étrangers), jamais vers les numéros de fiction de la démo. Sans les variables ci-dessous, rien ne part.
+
+1. Supabase > **SQL Editor** : exécuter `supabase/migrations/0014_rappels.sql`, puis le test `supabase/tests/rappels_sms.sql`. Lire le secret : `select cron_secret from public.flo_reglages;`
+2. **Brevo** (brevo.com) : créer le compte, enregistrer l'expéditeur SMS « FLO » pour la France, acheter des crédits SMS ; pour les e-mails, ajouter le domaine (getflo.eu) et ses enregistrements DNS dans Cloudflare. Créer une clé d'API.
+3. **Vercel** : `BREVO_API_KEY` (la clé), `MAIL_FROM` (ex. `bonjour@getflo.eu`), `CRON_SECRET` (le secret lu à l'étape 1), facultatif `SMS_SENDER` (par défaut `FLO`), puis Redeploy. Les horaires sont dans `vercel.json` (16 h et 5 h en heure UTC).

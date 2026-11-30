@@ -15,6 +15,11 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
   const canEdit = session.role !== "member";
   const sb = await createClient();
   const { data } = await sb.from("organizations").select("trade, address").eq("id", org.id).single();
+  // Réglages des rendez-vous (migration 0014) : lus à part, pour que la page marche aussi avant la migration.
+  const [{ data: rdv }, { data: me }] = await Promise.all([
+    sb.from("organizations").select("phone, sms_reminders").eq("id", org.id).maybeSingle(),
+    sb.from("profiles").select("morning_digest").eq("id", session.user.id).maybeSingle(),
+  ]);
   // Adresse de réception : seulement une fois le domaine des e-mails réglé (variable FLO_EMAIL_DOMAIN sur Vercel, après la migration 0012).
   const domain = process.env.FLO_EMAIL_DOMAIN;
   const { data: mail } = domain ? await sb.from("organizations").select("email_alias, inbound_notice, inbound_notice_at").eq("id", org.id).single() : { data: null };
@@ -41,6 +46,14 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
             <Field label="Nom de l’entreprise" name="name" defaultValue={org.name} minLength={2} maxLength={120} required />
             <Field label="Métier" name="trade" defaultValue={data?.trade ?? ""} maxLength={80} placeholder="Plombier, électricien…" />
             <div className="sm:col-span-2"><Field label="Adresse" name="address" defaultValue={data?.address ?? ""} maxLength={300} /></div>
+            {rdv && (<>
+              <input type="hidden" name="rdv_options" value="1" />
+              <Field label="Téléphone de l’entreprise (donné aux clients dans les SMS)" name="phone" type="tel" defaultValue={rdv.phone ?? ""} maxLength={30} autoComplete="tel" />
+              <label className="flex items-start gap-2 self-end pb-2 text-sm">
+                <input type="checkbox" name="sms_reminders" defaultChecked={rdv.sms_reminders} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--ink)]" />
+                Envoyer un SMS de rappel aux clients la veille de leur rendez-vous
+              </label>
+            </>)}
           </fieldset>
           {canEdit ? <button className={primaryBtn}>Enregistrer</button> : <p className="text-xs text-muted">Seuls le propriétaire et les administrateurs peuvent modifier l’entreprise.</p>}
         </form>
@@ -130,6 +143,13 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
         <h2 className="text-lg font-semibold">Mon profil</h2>
         <form action={updateProfile} className="flex flex-wrap items-end gap-3">
           <div className="w-64"><Field label="Prénom" name="first_name" defaultValue={session.firstName} maxLength={80} required /></div>
+          {me && (<>
+            <input type="hidden" name="digest_options" value="1" />
+            <label className="flex items-center gap-2 pb-3 text-sm">
+              <input type="checkbox" name="morning_digest" defaultChecked={me.morning_digest} className="h-4 w-4 accent-[var(--ink)]" />
+              Recevoir le point du matin par e-mail (mes rendez-vous du jour)
+            </label>
+          </>)}
           <button className={secondaryBtn}>Enregistrer</button>
         </form>
         <Link href="/nouveau-mot-de-passe" className="inline-block text-sm underline">Changer mon mot de passe</Link>

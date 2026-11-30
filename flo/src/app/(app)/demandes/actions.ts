@@ -2,6 +2,7 @@
 import { redirect } from "next/navigation";
 import { createClient, getSession } from "@/lib/supabase/server";
 import { parseEmail } from "@/lib/email";
+import { smsBooking } from "@/lib/sms-booking";
 import { dupKeys } from "@/lib/import";
 import { go, isUuid, str } from "@/lib/form";
 
@@ -11,6 +12,8 @@ export async function resolveRequest(fd: FormData) {
   const sb = await createClient();
   const { error } = await sb.rpc("resolve_request", { p_id: id, p_accept: accept });
   if (error) go("/demandes", "erreur", error.code === "P0002" ? "Demande introuvable ou déjà traitée." : "Action impossible, veuillez réessayer.");
+  const { data: req } = await sb.from("requests").select("appointment_id").eq("id", id).maybeSingle();
+  if (req?.appointment_id) await smsBooking(sb, req.appointment_id, accept);
   go("/demandes", "info", !str(fd, "creneau") ? (accept ? "Demande marquée comme traitée." : "Demande refusée.")
     : accept ? "Demande acceptée : le rendez-vous est confirmé." : "Demande refusée : le créneau est libéré.");
 }
