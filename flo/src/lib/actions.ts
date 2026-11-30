@@ -63,8 +63,9 @@ export async function updatePassword(fd: FormData) {
 export async function signOut() {
   const sb = await createClient();
   await sb.auth.signOut({ scope: "local" }); // ce navigateur seulement : les autres appareils (et les autres visiteurs de la démo) restent connectés
-  (await cookies()).delete("flo-demo");
-  redirect("/connexion");
+  const jar = await cookies(), demo = jar.has("flo-demo");
+  jar.delete("flo-demo");
+  redirect(demo ? "/decouvrir" : "/connexion"); // un visiteur de la démo retourne sur le site de présentation
 }
 
 export async function createOrganization(fd: FormData) {
