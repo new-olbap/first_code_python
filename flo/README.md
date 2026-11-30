@@ -88,3 +88,13 @@ Chemin d'un e-mail : messagerie de l'artisan → Cloudflare (Email Routing) → 
 4. Test : depuis une Gmail, écrire à `<adresse de l'entreprise>@<domaine>` un mail contenant « devis » → il apparaît dans Demandes.
 
 Noms réservés (jamais donnés à une entreprise) : voir `email_alias_reserved()` dans la migration. Le même e-mail reçu deux fois ne crée qu'une demande ; 200 e-mails par jour et par entreprise au maximum.
+
+## Démo publique en lecture seule (migration 0013)
+
+Le bouton « Voir la démo » du site ouvre `/demo`, qui connecte le visiteur au compte de démonstration (Plomberie Martin) sans lui montrer le mot de passe.
+La session du visiteur est marquée « visite » : la base refuse alors tout ajout, modification ou suppression. Vos propres connexions au compte et `scripts/demo.mjs` gardent tous les droits.
+
+1. Supabase > **SQL Editor** : exécuter `supabase/migrations/0013_demo_lecture_seule.sql`, puis le test `supabase/tests/demo.sql` (« OK : démo en lecture seule vérifiée »).
+2. **Vercel** : variables `DEMO_EMAIL` et `DEMO_PASSWORD` (celles de `.env.local`), puis Redeploy.
+
+shortcut: un visiteur très technique peut encore changer le mot de passe du compte de démo par l'API d'authentification de Supabase (hors de la base). Si `/demo` affiche « La démo n'est pas disponible », remettre le mot de passe dans Supabase > Authentication > Users.

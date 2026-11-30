@@ -78,6 +78,8 @@ export default function Decouvrir() {
             <summary aria-label="Menu"><span /><span /></summary>
             <div className={s.menuPanel}>
               <a href="#fonctions">Fonctionnalités</a><a href="#tarif">Tarif</a><a href="#questions">Questions</a>
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- /demo ouvre une session : pas de préchargement */}
+              <a href="/demo">Voir la démo</a>
               <Link href="/connexion">Se connecter</Link>
               <a href={demo} className={`${s.btn} ${s.solid} ${s.pill}`}>Demander une démo</a>
             </div>
@@ -91,6 +93,11 @@ export default function Decouvrir() {
           <div className={s.heroText}>
             <h1 className={s.display}>Rendez-vous en ligne<br /> pour artisans</h1>
             <Rotator className={s.rotator} words={METIERS.map((m) => `Pour les ${m.toLowerCase()}`)} />
+            {/* Lien simple (pas de préchargement) : /demo connecte le visiteur au compte de démonstration */}
+            <div className={s.ctas}>
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- /demo ouvre une session : pas de préchargement */}
+              <a href="/demo" className={`${s.btn} ${s.solid} ${s.pill}`}>Voir la démo</a>
+            </div>
           </div>
           <div className={s.glow}><Mark3D /></div>
           <ul className={s.heroLines}>

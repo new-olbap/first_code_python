@@ -1,5 +1,5 @@
 "use server";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { go, str } from "@/lib/form";
@@ -10,6 +10,7 @@ const withInv = (path: string, t: string | null) => (t ? `${path}?invitation=${t
 
 export async function signIn(fd: FormData) {
   const inv = invitation(fd);
+  (await cookies()).delete("flo-demo");
   const sb = await createClient();
   const { error } = await sb.auth.signInWithPassword({ email: str(fd, "email"), password: String(fd.get("password") ?? "") });
   if (error) {
@@ -52,6 +53,8 @@ export async function updatePassword(fd: FormData) {
   const password = String(fd.get("password") ?? "");
   if (password.length < 8) go("/nouveau-mot-de-passe", "erreur", "Au moins 8 caractères.");
   const sb = await createClient();
+  // Démo publique : le mot de passe du compte de démonstration ne se change pas (la base, elle, n'en sait rien).
+  if ((await sb.rpc("is_demo_visit")).data) go("/nouveau-mot-de-passe", "erreur", "Démo en lecture seule : le mot de passe ne peut pas être changé.");
   const { error } = await sb.auth.updateUser({ password });
   if (error) go("/nouveau-mot-de-passe", "erreur", "Impossible de changer le mot de passe. Demandez un nouveau lien.");
   redirect("/");
@@ -59,7 +62,8 @@ export async function updatePassword(fd: FormData) {
 
 export async function signOut() {
   const sb = await createClient();
-  await sb.auth.signOut();
+  await sb.auth.signOut({ scope: "local" }); // ce navigateur seulement : les autres appareils (et les autres visiteurs de la démo) restent connectés
+  (await cookies()).delete("flo-demo");
   redirect("/connexion");
 }
 
