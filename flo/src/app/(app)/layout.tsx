@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { LogOut, Plus, Search } from "lucide-react";
@@ -10,6 +11,7 @@ export default async function AppLayout({ children, modal }: { children: React.R
   if (!session) redirect("/connexion");
   if (!session.organization || !session.role) redirect("/bienvenue");
   const { count: newRequests } = await (await createClient()).from("requests").select("id", { count: "exact", head: true }).eq("status", "new");
+  const demo = (await cookies()).has("flo-demo"); // visite ouverte par « Voir la démo » (lecture seule, voir migration 0013)
 
   return (
     <>
@@ -34,6 +36,13 @@ export default async function AppLayout({ children, modal }: { children: React.R
             </button>
           </form>
         </header>
+        {demo && (
+          <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3 border border-line bg-surface px-4 py-3 text-sm">
+            <p className="w-full text-muted sm:w-auto sm:min-w-0 sm:flex-1"><strong className="text-ink">Démo de Flo</strong> · Plomberie Martin, données fictives. Vous pouvez tout parcourir ; les modifications sont désactivées.</p>
+            <Link href="/tarif" className="bg-ink px-4 py-2 font-semibold text-bg hover:opacity-90">Avoir mon Flo</Link>
+            <form action={signOut}><button className="px-2 py-2 underline">Quitter la démo</button></form>
+          </div>
+        )}
         {children}
       </div>
       {modal}
