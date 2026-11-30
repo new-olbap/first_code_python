@@ -2,6 +2,7 @@
 export type FeedEvent = {
   id: string; starts_at: string; ends_at: string; status: string; notes: string | null;
   service: string | null; customer: string | null; phone: string | null; address: string | null;
+  staff?: string | null; // agenda de l'équipe : prénom de la personne qui intervient
 };
 
 // Heures en UTC (suffixe Z) : pas besoin de décrire le fuseau, chaque agenda convertit dans le sien.
@@ -28,7 +29,7 @@ export function buildIcs(calName: string, events: FeedEvent[], now = new Date())
     `X-WR-CALNAME:${esc(calName)}`, "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H",
   ];
   for (const e of events) {
-    const title = [e.service, e.customer].filter(Boolean).join(" · ") || "Rendez-vous";
+    const title = [e.staff, e.service, e.customer].filter(Boolean).join(" · ") || "Rendez-vous";
     const desc = [e.customer && `Client : ${e.customer}`, e.phone && `Téléphone : ${e.phone}`, e.notes].filter(Boolean).join("\n");
     lines.push(
       "BEGIN:VEVENT", `UID:${e.id}@flo`, `DTSTAMP:${stamp}`, `DTSTART:${utc(e.starts_at)}`, `DTEND:${utc(e.ends_at)}`,

@@ -31,7 +31,18 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
   const site = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}/r/`;
   const { data: token } = await sb.rpc("my_calendar_token");
   const feed = token ? `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}/cal/${token}.ics` : null;
-  const webcal = feed?.replace(/^https?:/, "webcal:");
+  const feedTeam = feed ? `${feed}?equipe=1` : null; // tous les rendez-vous de l'équipe (migration 0016)
+  // Boutons d'abonnement pour un lien d'agenda : Google, iPhone/Mac (webcal:), copier (Outlook…).
+  const Abonner = ({ url, main }: { url: string; main?: boolean }) => {
+    const webcal = url.replace(/^https?:/, "webcal:");
+    return (
+      <div className="flex flex-wrap gap-2">
+        <a className={main ? primaryBtn : secondaryBtn} href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`} target="_blank" rel="noopener">Ajouter à Google Agenda</a>
+        <a className={secondaryBtn} href={webcal}>Ajouter à l’iPhone / au Mac</a>
+        <CopyButton text={url} label="Copier le lien (Outlook…)" />
+      </div>
+    );
+  };
 
   return (
     <main className="space-y-5">
@@ -128,16 +139,15 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
 
       <Card className="space-y-4">
         <h2 className="text-lg font-semibold">Mes rendez-vous dans l’agenda de mon téléphone</h2>
-        {feed && webcal ? (<>
+        {feed && feedTeam ? (<>
           <p className="text-sm text-muted">
             Ajoutez ce lien une seule fois : vos rendez-vous FLO apparaissent ensuite dans Google Agenda, l’iPhone ou Outlook, et se mettent à jour tout seuls.
             On les consulte sur le téléphone, mais on les modifie toujours dans FLO.
           </p>
-          <div className="flex flex-wrap gap-2">
-            <a className={primaryBtn} href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`} target="_blank" rel="noopener">Ajouter à Google Agenda</a>
-            <a className={secondaryBtn} href={webcal}>Ajouter à l’iPhone / au Mac</a>
-            <CopyButton text={feed} label="Copier le lien (Outlook…)" />
-          </div>
+          <p className="text-sm font-semibold">Mes rendez-vous</p>
+          <Abonner url={feed} main />
+          <p className="pt-2 text-sm font-semibold">Tous les rendez-vous de l’équipe <span className="font-normal text-muted">(avec le prénom de chacun)</span></p>
+          <Abonner url={feedTeam} />
           <p className="text-xs text-muted">
             Google relit le lien toutes les quelques heures, l’iPhone environ toutes les heures : un nouveau rendez-vous peut mettre un peu de temps à apparaître.
             Ce lien est personnel, ne le partagez pas : il donne accès à vos rendez-vous et aux coordonnées de vos clients.
