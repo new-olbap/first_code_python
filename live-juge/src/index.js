@@ -1,4 +1,5 @@
 import http from 'node:http';
+import path from 'node:path';
 import { readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -29,6 +30,20 @@ http.createServer((req, res) => {
     ecrans.add(res);
     req.on('close', () => ecrans.delete(res));
     return diffuser();
+  }
+  if (req.url.startsWith('/decor/')) {
+    // basename : impossible de sortir du dossier decor avec ../
+    const nom = path.basename(decodeURIComponent(req.url.slice(7)));
+    const type = { '.webp': 'image/webp', '.png': 'image/png', '.gif': 'image/gif', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' }[path.extname(nom)];
+    try {
+      if (!type) throw new Error();
+      const img = readFileSync(new URL(`./decor/${nom}`, import.meta.url));
+      res.writeHead(200, { 'content-type': type });
+      return res.end(img);
+    } catch {
+      res.writeHead(404);
+      return res.end();
+    }
   }
   res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
   res.end(page);

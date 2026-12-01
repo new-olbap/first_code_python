@@ -42,6 +42,29 @@
   body[data-etiquette="True Adam"] #juge .etiquette { animation: pop 0.6s cubic-bezier(.2, 1.6, .4, 1), brille 1.6s ease-in-out infinite alternate; }
   @keyframes brille { to { text-shadow: 0 0 20px #fff, 0 0 80px var(--accent); } }
 
+  /* ---------- Décor : objets 3D qui flottent derrière les cartes ---------- */
+  body > section { position: relative; z-index: 1; }
+  #decor { position: fixed; inset: 0; z-index: 0; overflow: hidden; perspective: 900px; pointer-events: none; }
+  .objet { position: absolute; bottom: -320px; animation: monte linear infinite; }
+  .objet img { width: 100%; animation: tourne ease-in-out infinite alternate; filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.5)); }
+  .objet.loin img { filter: blur(3px); opacity: 0.45; }
+  @keyframes monte { to { transform: translateY(-2400px); } }
+  @keyframes tourne { from { transform: rotateY(-40deg) rotateZ(-12deg); } to { transform: rotateY(40deg) rotateZ(12deg); } }
+
+  /* True Adam : rayons dorés qui tournent. */
+  body::before {
+    content: ''; position: fixed; inset: -50%; z-index: 0; opacity: 0; transition: opacity 0.8s;
+    background: repeating-conic-gradient(rgba(255, 209, 102, 0.13) 0 8deg, transparent 8deg 16deg);
+    animation: rayons 30s linear infinite;
+  }
+  body[data-etiquette="True Adam"]::before { opacity: 1; }
+  @keyframes rayons { to { transform: rotate(360deg); } }
+
+  /* floco : la carte tremble. PNJ : la PDP passe en gris. */
+  body[data-etiquette="floco"] #juge { animation: secoue 0.4s 3; }
+  @keyframes secoue { 25% { transform: translateX(-18px) rotate(-1deg); } 75% { transform: translateX(18px) rotate(1deg); } }
+  body[data-etiquette="PNJ"] #juge img { filter: grayscale(1); }
+
   h2 { font-size: 44px; margin-bottom: 24px; }
   ol { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 14px; }
   li { display: flex; align-items: center; gap: 24px; font-size: 38px; }
@@ -52,6 +75,7 @@
 </style>
 </head>
 <body>
+  <div id="decor"></div>
   <section id="juge" class="carte"><div class="attente">Tape !note dans le chat</div></section>
   <section class="carte">
     <h2>File d'attente</h2>
@@ -62,12 +86,44 @@
   const nomTransition = (id) => 'u' + String(id).replace(/[^a-zA-Z0-9_-]/g, '_');
   let dernierJuge = '';
 
+  // Objets qui flottent pour chaque étiquette. Un code = un emoji 3D du dossier decor/.
+  // Une image à toi (ex : discord.png) se met dans decor/ ; si elle n'existe pas, elle est ignorée.
+  const DECOR = {
+    '':          ['1f440', '1f31f', '2728'],
+    PNJ:         ['1f916', '1f4a4', '1f5ff'],
+    random:      ['1f3b2', '2753', '1fae5', '1f954'],
+    floco:       ['1f921', '1f4a9', '1fae0', '1f913'],
+    LTN:         ['1f642', '1f9c3', '1f40c', '1f4c9'],
+    HTN:         ['1f525', '26a1', '1f60e', '1f52e', '1f49c'],
+    UHQ:         ['1f3ae', '1f3a7', '1f47e', '1f4ac', 'discord.png', 'discord.png'],
+    'True Adam': ['1f451', '1f48e', '1f3c6', '2728', '1f4b0'],
+  };
+  let decorActuel = null;
+
+  function decor(etiquette) {
+    const liste = DECOR[etiquette] ?? DECOR[''];
+    if (liste === decorActuel) return;
+    decorActuel = liste;
+    const hasard = (min, max) => min + Math.random() * (max - min);
+    document.getElementById('decor').innerHTML = Array.from({ length: 16 }, (_, i) => {
+      const nom = liste[i % liste.length];
+      const loin = Math.random() < 0.4;
+      const taille = loin ? hasard(60, 110) : hasard(120, 220);
+      const duree = loin ? hasard(16, 24) : hasard(9, 15);
+      return `<div class="objet${loin ? ' loin' : ''}" style="left:${hasard(-5, 95)}%;width:${taille}px;animation-duration:${duree}s;animation-delay:-${hasard(0, duree)}s">
+        <img src="decor/${nom.includes('.') ? nom : nom + '.webp'}" alt="" onerror="this.parentNode.remove()"
+             style="animation-duration:${hasard(2, 4)}s;animation-delay:-${hasard(0, 4)}s"></div>`;
+    }).join('');
+  }
+  decor('');
+
   function afficher({ enCours, file }) {
     // On ne redessine le jugement que s'il change, sinon l'animation repartirait à chaque mouvement de la file.
     const cle = JSON.stringify(enCours);
     if (cle !== dernierJuge) {
       dernierJuge = cle;
       document.body.dataset.etiquette = enCours?.etiquette ?? '';
+      decor(enCours?.etiquette);
       document.getElementById('juge').innerHTML = enCours
         ? `<img src="${echap(enCours.avatar)}" alt="">
            <div class="pseudo">@${echap(enCours.pseudo)}</div>

@@ -1,0 +1,4 @@
+Objets 3D : Fluent Emoji de Microsoft (licence MIT), via le paquet npm @lobehub/fluent-emoji-3d.
+
+Pour ajouter ta propre image (par exemple un logo Discord) : mets un fichier PNG ici, nommé discord.png.
+Il flottera automatiquement derrière les verdicts UHQ.

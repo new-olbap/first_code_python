@@ -25,7 +25,8 @@ Pendant ton live TikTok, les spectateurs tapent `!note`. L'IA juge leur profil T
 3. Dans OBS : **Sources → + → Navigateur**, URL `http://localhost:3000`, largeur `1080`, hauteur `1920`. Coche « Contrôler l'audio via OBS » si tu veux.
 4. La voix sort par les haut-parleurs du PC : capture le son du bureau dans OBS.
 
-Les couleurs se changent en haut du fichier `src/affichage.html`.
+Les couleurs se changent en haut du fichier `src/affichage.html`, et les objets 3D qui flottent dans la liste `DECOR` du même fichier.
+Pour faire flotter le logo Discord derrière les UHQ, mets une image PNG nommée `discord.png` dans `src/decor/`.
 
 ## Tests
 
