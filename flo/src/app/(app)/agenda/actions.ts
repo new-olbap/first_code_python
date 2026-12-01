@@ -1,6 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { smsBooking } from "@/lib/sms-booking";
 import { go, isUuid, str } from "@/lib/form";
 import { isIsoDate, isTime } from "@/lib/dates";
 import type { FormValues } from "./AppointmentForm";
@@ -48,7 +49,10 @@ export async function setAppointmentStatus(fd: FormData) {
   const id = str(fd, "id"), status = str(fd, "status");
   if (!isUuid(id) || !["pending", "confirmed", "cancelled"].includes(status)) redirect("/agenda");
   const sb = await createClient();
+  const { data: before } = await sb.from("appointments").select("status").eq("id", id).maybeSingle();
   const { data, error } = await sb.from("appointments").update({ status }).eq("id", id).select("id");
   if (error || !data?.length) go(`/agenda/${id}`, "erreur", ERRORS[error?.code ?? ""] ?? "Action impossible.");
+  // Réservation en ligne (« à confirmer ») acceptée ou refusée depuis l'agenda : le client est prévenu, comme depuis Demandes.
+  if (before?.status === "pending" && status !== "pending") await smsBooking(sb, id, status === "confirmed");
   go(`/agenda/${id}`, "info", status === "cancelled" ? "Rendez-vous annulé." : "Rendez-vous confirmé.");
 }

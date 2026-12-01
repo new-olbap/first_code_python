@@ -1,3 +1,15 @@
 {
-  "regions": ["cdg1"]
+  "regions": [
+    "cdg1"
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/rappels",
+      "schedule": "0 16 * * *"
+    },
+    {
+      "path": "/api/cron/matin",
+      "schedule": "0 5 * * *"
+    }
+  ]
 }

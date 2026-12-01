@@ -245,3 +245,9 @@
 :global(html[data-anim]) .page .event[data-reveal]:not([data-shown]) { transform: translateX(-16px); }
 
 @media (prefers-reduced-motion: reduce) { .sway, .floor, .phone, .cube, .marquee, .rotator span { animation: none; } }
+
+/* Qui a créé Flo : titre à gauche, texte à droite (une colonne sur téléphone) */
+.about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px 64px; align-items: start; }
+.aboutText { display: grid; gap: 16px; color: var(--body); font-size: 16px; line-height: 1.6; max-width: 60ch; }
+.aboutText .statement { max-width: none; }
+@media (max-width: 900px) { .about { grid-template-columns: minmax(0, 1fr); } }

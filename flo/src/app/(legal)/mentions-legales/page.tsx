@@ -6,7 +6,7 @@ export default function MentionsLegales() {
     <>
       <h1>Mentions légales</h1>
       <h2>Éditeur du service</h2>
-      <p>Le service Flo est édité par <strong>Alexandre Daniel</strong>, entrepreneur individuel (micro-entreprise), <A>adresse</A>.</p>
+      <p>Le service Flo est édité par <strong>Alexandre Daniel Ducamp</strong>, entrepreneur individuel (micro-entreprise), <A>adresse</A>.</p>
       <ul>
         <li>SIRET : <A>numéro SIRET</A></li>
         <li>TVA non applicable, article 293 B du Code général des impôts.</li>

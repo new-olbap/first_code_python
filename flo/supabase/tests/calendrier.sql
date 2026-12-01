@@ -49,6 +49,11 @@ begin
   f := public.calendar_feed(t3);
   if json_array_length(f->'events') <> 0 then raise exception 'Zoé ne doit rien voir de l''autre entreprise'; end if;
   if public.calendar_feed(gen_random_uuid()) is not null then raise exception 'jeton inconnu : rien attendu'; end if;
+  -- Lien « équipe » (0016) : les rendez-vous des collègues aussi, avec leur prénom ; jamais ceux d'une autre entreprise
+  f := public.calendar_feed(t1, true);
+  if json_array_length(f->'events') <> 2 or f->'events'->1->>'staff' <> 'Léa' then raise exception 'équipe : 2 rdv attendus dont celui de Léa, obtenu %', f->'events'; end if;
+  if (public.calendar_feed(t1)->'events'->0->>'staff') is not null then raise exception 'lien personnel : pas de prénom attendu'; end if;
+  if json_array_length(public.calendar_feed(t3, true)->'events') <> 0 then raise exception 'équipe : Zoé ne doit rien voir de l''autre entreprise'; end if;
   begin
     perform public.my_calendar_token();
     raise exception 'anon ne doit pas pouvoir créer de jeton';

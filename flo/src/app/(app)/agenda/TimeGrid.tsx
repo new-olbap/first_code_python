@@ -11,8 +11,9 @@ const BLOCK: Record<Status, string> = {
 };
 
 // Grille horaire façon Google Agenda (jour ou semaine). Un clic sur un créneau vide ouvre « Nouveau rendez-vous ».
-export default function TimeGrid({ days, byDay, today, nowMin }: {
-  days: string[]; byDay: Map<string, AgendaRow[]>; today: string; nowMin: number;
+// couleur : une couleur par personne (bande à gauche de chaque rendez-vous), quand l'équipe compte plusieurs membres.
+export default function TimeGrid({ days, byDay, today, nowMin, couleur }: {
+  days: string[]; byDay: Map<string, AgendaRow[]>; today: string; nowMin: number; couleur?: Record<string, string>;
 }) {
   const placed = new Map(days.map((d) => [d, layoutDay(byDay.get(d) ?? [])]));
   const all = [...placed.values()].flat();
@@ -57,7 +58,7 @@ export default function TimeGrid({ days, byDay, today, nowMin }: {
                 return (
                   <Link key={a.id} href={`/agenda/${a.id}`}
                     className={`absolute z-10 overflow-hidden px-1.5 py-1 text-xs leading-tight transition hover:z-30 hover:brightness-90 ${BLOCK[a.status]}`}
-                    style={{ top: y(start) + 1, height: height - 2, left: `calc(${(lane / lanes) * 100}% + 2px)`, width: `calc(${100 / lanes}% - 4px)` }}>
+                    style={{ top: y(start) + 1, height: height - 2, left: `calc(${(lane / lanes) * 100}% + 2px)`, width: `calc(${100 / lanes}% - 4px)`, ...(couleur ? { borderLeft: `4px solid ${couleur[a.staff_id]}` } : {}) }}>
                     <span className="block truncate font-semibold">{a.customer_name ?? "Sans client"}</span>
                     {height >= 40 && <span className="block truncate opacity-80">{a.start_time} – {a.end_time}</span>}
                     {height >= 58 && <span className="block truncate opacity-80">{[a.service_name, a.staff_name].filter(Boolean).join(" · ")}</span>}

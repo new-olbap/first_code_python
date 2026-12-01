@@ -1,7 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { createClient, getSession } from "@/lib/supabase/server";
-import { go, str } from "@/lib/form";
+import { go, isPhone, str } from "@/lib/form";
 
 async function orgId() {
   const s = await getSession();
@@ -15,7 +15,14 @@ export async function updateOrganization(fd: FormData) {
   const name = str(fd, "name", 120);
   if (name.length < 2) go("/parametres", "erreur", "Indiquez le nom de l’entreprise.");
   const sb = await createClient();
-  const { data } = await sb.from("organizations").update({ name, trade: str(fd, "trade", 80) || null, address: str(fd, "address", 300) || null }).eq("id", id).select("id");
+  const phone = str(fd, "phone", 30);
+  if (phone && !isPhone(phone)) go("/parametres", "erreur", "Numéro de téléphone invalide.");
+  // Champs de la migration 0014, envoyés seulement quand la page les affiche.
+  const rdv = fd.has("rdv_options") ? { phone: phone || null, sms_reminders: fd.get("sms_reminders") === "on" } : {};
+  const review = str(fd, "google_review_url", 300);
+  if (review && !/^https:\/\/\S{4,}$/.test(review)) go("/parametres", "erreur", "Le lien d’avis Google doit commencer par https://");
+  const avis = fd.has("avis_options") ? { google_review_url: review || null } : {};
+  const { data } = await sb.from("organizations").update({ name, trade: str(fd, "trade", 80) || null, address: str(fd, "address", 300) || null, ...rdv, ...avis }).eq("id", id).select("id");
   if (!data?.length) go("/parametres", "erreur", "Modification impossible.");
   go("/parametres", "info", "Entreprise mise à jour.");
 }
@@ -50,7 +57,8 @@ export async function updateProfile(fd: FormData) {
   const first = str(fd, "first_name", 80);
   if (!first) go("/parametres", "erreur", "Indiquez votre prénom.");
   const sb = await createClient();
-  const { data } = await sb.from("profiles").update({ first_name: first }).eq("id", s.user.id).select("id");
+  const digest = fd.has("digest_options") ? { morning_digest: fd.get("morning_digest") === "on" } : {};
+  const { data } = await sb.from("profiles").update({ first_name: first, ...digest }).eq("id", s.user.id).select("id");
   if (!data?.length) go("/parametres", "erreur", "Modification impossible.");
   go("/parametres", "info", "Profil mis à jour.");
 }

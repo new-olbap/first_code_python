@@ -14,4 +14,6 @@ assert.equal((ics.match(/BEGIN:VEVENT/g) || []).length, 2);
 // Aucune ligne de plus de 75 octets, et le dépliage redonne le texte d'origine.
 for (const l of ics.split("\r\n")) assert.ok(new TextEncoder().encode(l).length <= 75, l);
 assert.match(ics.replace(/\r\n /g, ""), /DESCRIPTION:Client : Claire Dupont\\nTéléphone : 06 12 34 56 78\\nCode portail 1234\\nSonner fort/);
+// Agenda de l'équipe : le prénom de la personne en tête du titre
+assert.match(buildIcs("FLO · équipe", [{ id: "x", starts_at: "2026-11-26T08:00:00Z", ends_at: "2026-11-26T09:00:00Z", status: "confirmed", notes: null, service: "Fuite", customer: "Claire", phone: null, address: null, staff: "Léa" }]), /SUMMARY:Léa · Fuite · Claire/);
 console.log("ics : OK");

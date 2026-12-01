@@ -15,6 +15,12 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
   const canEdit = session.role !== "member";
   const sb = await createClient();
   const { data } = await sb.from("organizations").select("trade, address").eq("id", org.id).single();
+  // Réglages des rendez-vous (migration 0014) : lus à part, pour que la page marche aussi avant la migration.
+  const [{ data: rdv }, { data: me }] = await Promise.all([
+    sb.from("organizations").select("phone, sms_reminders").eq("id", org.id).maybeSingle(),
+    sb.from("profiles").select("morning_digest").eq("id", session.user.id).maybeSingle(),
+  ]);
+  const { data: avis } = await sb.from("organizations").select("google_review_url").eq("id", org.id).maybeSingle(); // migration 0015
   // Adresse de réception : seulement une fois le domaine des e-mails réglé (variable FLO_EMAIL_DOMAIN sur Vercel, après la migration 0012).
   const domain = process.env.FLO_EMAIL_DOMAIN;
   const { data: mail } = domain ? await sb.from("organizations").select("email_alias, inbound_notice, inbound_notice_at").eq("id", org.id).single() : { data: null };
@@ -25,7 +31,18 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
   const site = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}/r/`;
   const { data: token } = await sb.rpc("my_calendar_token");
   const feed = token ? `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}/cal/${token}.ics` : null;
-  const webcal = feed?.replace(/^https?:/, "webcal:");
+  const feedTeam = feed ? `${feed}?equipe=1` : null; // tous les rendez-vous de l'équipe (migration 0016)
+  // Boutons d'abonnement pour un lien d'agenda : Google, iPhone/Mac (webcal:), copier (Outlook…).
+  const Abonner = ({ url, main }: { url: string; main?: boolean }) => {
+    const webcal = url.replace(/^https?:/, "webcal:");
+    return (
+      <div className="flex flex-wrap gap-2">
+        <a className={main ? primaryBtn : secondaryBtn} href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`} target="_blank" rel="noopener">Ajouter à Google Agenda</a>
+        <a className={secondaryBtn} href={webcal}>Ajouter à l’iPhone / au Mac</a>
+        <CopyButton text={url} label="Copier le lien (Outlook…)" />
+      </div>
+    );
+  };
 
   return (
     <main className="space-y-5">
@@ -41,6 +58,21 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
             <Field label="Nom de l’entreprise" name="name" defaultValue={org.name} minLength={2} maxLength={120} required />
             <Field label="Métier" name="trade" defaultValue={data?.trade ?? ""} maxLength={80} placeholder="Plombier, électricien…" />
             <div className="sm:col-span-2"><Field label="Adresse" name="address" defaultValue={data?.address ?? ""} maxLength={300} /></div>
+            {rdv && (<>
+              <input type="hidden" name="rdv_options" value="1" />
+              <Field label="Téléphone de l’entreprise (donné aux clients dans les SMS)" name="phone" type="tel" defaultValue={rdv.phone ?? ""} maxLength={30} autoComplete="tel" />
+              <label className="flex items-start gap-2 self-end pb-2 text-sm">
+                <input type="checkbox" name="sms_reminders" defaultChecked={rdv.sms_reminders} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--ink)]" />
+                SMS automatiques aux clients : rappel la veille, demande d’avis, entretien annuel
+              </label>
+            </>)}
+            {avis && (
+              <div className="sm:col-span-2">
+                <input type="hidden" name="avis_options" value="1" />
+                <Field label="Lien pour laisser un avis Google (fiche Google › Demander des avis)" name="google_review_url" type="url" defaultValue={avis.google_review_url ?? ""} maxLength={300} placeholder="https://g.page/r/…/review" />
+                <p className="mt-1 text-xs text-muted">Le soir de l’intervention, le client reçoit un SMS avec ce lien, une seule fois.</p>
+              </div>
+            )}
           </fieldset>
           {canEdit ? <button className={primaryBtn}>Enregistrer</button> : <p className="text-xs text-muted">Seuls le propriétaire et les administrateurs peuvent modifier l’entreprise.</p>}
         </form>
@@ -107,16 +139,15 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
 
       <Card className="space-y-4">
         <h2 className="text-lg font-semibold">Mes rendez-vous dans l’agenda de mon téléphone</h2>
-        {feed && webcal ? (<>
+        {feed && feedTeam ? (<>
           <p className="text-sm text-muted">
             Ajoutez ce lien une seule fois : vos rendez-vous FLO apparaissent ensuite dans Google Agenda, l’iPhone ou Outlook, et se mettent à jour tout seuls.
             On les consulte sur le téléphone, mais on les modifie toujours dans FLO.
           </p>
-          <div className="flex flex-wrap gap-2">
-            <a className={primaryBtn} href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`} target="_blank" rel="noopener">Ajouter à Google Agenda</a>
-            <a className={secondaryBtn} href={webcal}>Ajouter à l’iPhone / au Mac</a>
-            <CopyButton text={feed} label="Copier le lien (Outlook…)" />
-          </div>
+          <p className="text-sm font-semibold">Mes rendez-vous</p>
+          <Abonner url={feed} main />
+          <p className="pt-2 text-sm font-semibold">Tous les rendez-vous de l’équipe <span className="font-normal text-muted">(avec le prénom de chacun)</span></p>
+          <Abonner url={feedTeam} />
           <p className="text-xs text-muted">
             Google relit le lien toutes les quelques heures, l’iPhone environ toutes les heures : un nouveau rendez-vous peut mettre un peu de temps à apparaître.
             Ce lien est personnel, ne le partagez pas : il donne accès à vos rendez-vous et aux coordonnées de vos clients.
@@ -130,6 +161,13 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
         <h2 className="text-lg font-semibold">Mon profil</h2>
         <form action={updateProfile} className="flex flex-wrap items-end gap-3">
           <div className="w-64"><Field label="Prénom" name="first_name" defaultValue={session.firstName} maxLength={80} required /></div>
+          {me && (<>
+            <input type="hidden" name="digest_options" value="1" />
+            <label className="flex items-center gap-2 pb-3 text-sm">
+              <input type="checkbox" name="morning_digest" defaultChecked={me.morning_digest} className="h-4 w-4 accent-[var(--ink)]" />
+              Recevoir le point du matin par e-mail (mes rendez-vous du jour)
+            </label>
+          </>)}
           <button className={secondaryBtn}>Enregistrer</button>
         </form>
         <Link href="/nouveau-mot-de-passe" className="inline-block text-sm underline">Changer mon mot de passe</Link>

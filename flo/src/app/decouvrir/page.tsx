@@ -26,7 +26,7 @@ const demo = `mailto:${CONTACT}?subject=${encodeURIComponent("Démonstration de 
 const METIERS = ["Plombiers", "Chauffagistes", "Électriciens", "Pisciniers", "Paysagistes", "Serruriers", "Climaticiens"];
 
 const FAQ = [
-  ["Combien coûte Flo ?", `${eur(TARIF.mois)} par mois, sans engagement : vous arrêtez quand vous voulez. Les ${TARIF.places} premiers artisans gardent ${eur(TARIF.lancement)} par mois, à vie. L’installation, les mises à jour et l’assistance sont comprises.`],
+  ["Combien coûte Flo ?", `Pendant le lancement, Flo est gratuit pour les ${TARIF.places} premiers artisans. Ensuite, ils gardent ${eur(TARIF.lancement)} par mois, à vie ; pour les suivants, c’est ${eur(TARIF.mois)} par mois. Sans engagement : vous arrêtez quand vous voulez. L’installation, les mises à jour et l’assistance sont comprises.`],
   ["Mes clients doivent-ils créer un compte ?", "Non. Ils ouvrent votre page de réservation, choisissent une prestation et un créneau, et laissent leurs coordonnées. C’est tout."],
   ["Est-ce que ça marche sur téléphone ?", "Oui. Flo s’utilise dans le navigateur, sur téléphone comme sur ordinateur, sans application à installer. Vos rendez-vous peuvent aussi s’afficher dans Google Agenda, sur l’iPhone ou dans Outlook."],
   ["Je ne suis pas à l’aise avec l’informatique.", "Pas besoin : on installe Flo avec vous, on ajoute vos prestations et vos clients, et on place votre lien de réservation sur votre fiche Google et votre site."],
@@ -70,7 +70,7 @@ export default function Decouvrir() {
           <div className={s.navRight}>
             <a href={demo} className={`${s.btn} ${s.ghost} ${s.sm}`}>Demander une démo</a>
             <Link href="/connexion" className={`${s.btn} ${s.ghost} ${s.sm}`}>Se connecter</Link>
-            <Link href="/tarif" className={`${s.btn} ${s.solid} ${s.sm}`}>Commander</Link>
+            <Link href="/tarif" className={`${s.btn} ${s.solid} ${s.sm}`}>Essai gratuit</Link>
             <ThemeToggle />
           </div>
           <div className={s.mobileTheme}><ThemeToggle /></div>
@@ -177,21 +177,35 @@ export default function Decouvrir() {
           <div className={s.priceGrid}>
             <div className={`${s.card} ${s.price}`} data-reveal>
               <p className={s.cardLabel}>Offre de lancement · {TARIF.places} premiers artisans</p>
-              <div className={s.amount}>{eur(TARIF.lancement)}<small style={{ fontSize: "0.35em", fontWeight: 500, letterSpacing: 0 }}> / mois</small> <s>{eur(TARIF.mois)}</s></div>
-              <p className={s.small}>par mois, gardé à vie. Ensuite {eur(TARIF.mois)} par mois. Sans engagement. TVA non applicable, art. 293 B du CGI.</p>
+              <div className={s.amount}>Gratuit <s>{eur(TARIF.mois)}</s></div>
+              <p className={s.small}>pendant le lancement. Ensuite {eur(TARIF.lancement)} par mois, gardé à vie ({eur(TARIF.mois)} pour les suivants). Sans engagement, sans carte bancaire.</p>
               <ul className={s.ticks}>
                 <li><Check />Agenda, réservation en ligne, demandes</li><li><Check />Relances d’entretien et statistiques</li>
                 <li><Check />Équipe : membres illimités</li><li><Check />Synchronisation avec le téléphone</li>
                 <li><Check />Installation et assistance par e-mail</li><li><Check />Mises à jour comprises</li>
               </ul>
               <div className={s.ctas}>
-                <Link href="/tarif" className={`${s.btn} ${s.solid} ${s.pill}`}>Commander</Link>
+                <Link href="/tarif" className={`${s.btn} ${s.solid} ${s.pill}`}>Demander mon accès gratuit</Link>
                 <a href={demo} className={`${s.btn} ${s.ghost} ${s.pill}`}>Demander une démo</a>
               </div>
             </div>
             <aside className={s.side} data-reveal>
               <p className={s.statement}><b>Rentabilisé dès le premier rendez-vous gagné.</b> Un entretien relancé à temps ou une demande qui n’est plus oubliée suffit à payer le mois.</p>
             </aside>
+          </div>
+        </section>
+
+        {/* Qui a créé Flo, et à quoi ça sert */}
+        <section className={`${s.wrap} ${s.sec} ${s.about}`} id="createur">
+          <div data-reveal>
+            <p className={s.cardLabel}>Qui a créé Flo</p>
+            <h2 className={s.h2}>Créé à Bordeaux par Alexandre Daniel Ducamp</h2>
+          </div>
+          <div className={s.aboutText} data-reveal>
+            <p className={s.statement}><b>Un artisan sur un chantier ne peut pas répondre au téléphone.</b> Alors ses clients attendent, rappellent, ou appellent quelqu’un d’autre. Flo est né de ce constat.</p>
+            <p>Flo prend les rendez-vous à votre place. Vos clients réservent en ligne, seulement dans vos horaires, et reçoivent un rappel la veille. Vous retrouvez tout dans votre agenda, sur votre téléphone.</p>
+            <p>Les demandes reçues par e-mail sont rangées au même endroit, les entretiens annuels sont relancés tout seuls, et vos clients contents sont invités à laisser un avis Google.</p>
+            <p>J’installe Flo moi-même avec chaque artisan, et je réponds directement à vos questions.</p>
           </div>
         </section>
 
