@@ -13,7 +13,7 @@
   body                                { --fond: #0d0d14; --halo: #2a1f4a; --accent: #ff2d75; }
   body[data-etiquette="PNJ"]          { --fond: #141414; --halo: #3a3a3a; --accent: #9e9e9e; }
   body[data-etiquette="random"]       { --fond: #12151c; --halo: #2e3646; --accent: #8a93a6; }
-  body[data-etiquette="floco"]        { --fond: #1a1206; --halo: #5c3d0a; --accent: #ff9f1c; }
+  body[data-etiquette="floko"]        { --fond: #1a1206; --halo: #5c3d0a; --accent: #ff9f1c; }
   body[data-etiquette="LTN"]          { --fond: #061a19; --halo: #0f4f4b; --accent: #2ec4b6; }
   body[data-etiquette="HTN"]          { --fond: #120a24; --halo: #3d1f7a; --accent: #b388ff; }
   body[data-etiquette="UHQ"]          { --fond: #1e1f22; --halo: #5865f2; --accent: #ffffff; } /* style Discord */
@@ -60,14 +60,30 @@
   body[data-etiquette="True Adam"]::before { opacity: 1; }
   @keyframes rayons { to { transform: rotate(360deg); } }
 
-  /* floco : la carte tremble. PNJ : la PDP passe en gris. */
-  body[data-etiquette="floco"] #juge { animation: secoue 0.4s 3; }
+  /* floko : la carte tremble. PNJ : la PDP passe en gris. */
+  body[data-etiquette="floko"] #juge { animation: secoue 0.4s 3; }
   @keyframes secoue { 25% { transform: translateX(-18px) rotate(-1deg); } 75% { transform: translateX(18px) rotate(1deg); } }
   body[data-etiquette="PNJ"] #juge img { filter: grayscale(1); }
 
+  /* Chargement : les étiquettes défilent comme une machine à sous, un scanner passe sur la PDP. */
+  #juge.analyse .etiquette { animation: none; color: var(--doux); filter: blur(1px); }
+  #juge .scan { position: relative; }
+  #juge.analyse .scan::after {
+    content: ''; position: absolute; left: 0; right: 0; height: 14px; border-radius: 7px;
+    background: var(--accent); box-shadow: 0 0 30px var(--accent); animation: scan 1.2s ease-in-out infinite alternate;
+  }
+  @keyframes scan { from { top: 0; } to { top: 306px; } }
+  #juge .barre { width: 70%; height: 16px; border-radius: 8px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
+  #juge .barre div { height: 100%; width: 0; background: var(--accent); animation: charge var(--duree) linear forwards; }
+  @keyframes charge { to { width: 100%; } }
+  #juge .analyse-texte { font-size: 40px; color: var(--doux); margin-top: 20px; }
+
+  /* La file occupe tout le bas de l'écran : 10 places, même vides. */
+  body > section:last-of-type { flex: 1; display: flex; flex-direction: column; }
   h2 { font-size: 44px; margin-bottom: 24px; }
-  ol { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+  ol { list-style: none; padding: 0; display: flex; flex-direction: column; justify-content: space-between; flex: 1; }
   li { display: flex; align-items: center; gap: 24px; font-size: 38px; }
+  li.vide { opacity: 0.25; }
   li .rang { width: 60px; color: var(--doux); font-weight: 700; }
   li img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; background: rgba(255, 255, 255, 0.1); }
   li .nom { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -89,15 +105,18 @@
   // Objets qui flottent pour chaque étiquette. Un code = un emoji 3D du dossier decor/.
   // Une image à toi (ex : discord.png) se met dans decor/ ; si elle n'existe pas, elle est ignorée.
   const DECOR = {
-    '':          ['1f440', '1f31f', '2728'],
-    PNJ:         ['1f916', '1f4a4', '1f5ff'],
-    random:      ['1f3b2', '2753', '1fae5', '1f954'],
-    floco:       ['1f921', '1f4a9', '1fae0', '1f913'],
-    LTN:         ['1f642', '1f9c3', '1f40c', '1f4c9'],
-    HTN:         ['1f525', '26a1', '1f60e', '1f52e', '1f49c'],
-    UHQ:         ['1f3ae', '1f3a7', '1f47e', '1f4ac', 'discord.png', 'discord.png'],
-    'True Adam': ['1f451', '1f48e', '1f3c6', '2728', '1f4b0'],
+    '':          ['1f440', '1f31f', '2728', '1f37f', '1f3b0'],
+    '…':         ['1f9e0', '1f3b0', '1f52e', '1f440', '1f4bb'],
+    PNJ:         ['1f916', '1f4a4', '1f5ff', '1f4e6', '1faa8'],
+    random:      ['1f3b2', '2753', '1fae5', '1f954', '1f300', '1fae4'],
+    floko:       ['1f921', '1f4a9', '1fae0', '1f913', '1f974', '1f648', '1f9fb'],
+    LTN:         ['1f642', '1f9c3', '1f40c', '1f4c9', '1f35e', '1f610'],
+    HTN:         ['1f525', '26a1', '1f60e', '1f52e', '1f49c', '1f4aa', '1f3af'],
+    UHQ:         ['1f3ae', '1f3a7', '1f47e', '1f4ac', '1f579-fe0f', '1f4bb', '1f576-fe0f', '1f5a4', 'discord.png', 'discord.png'],
+    'True Adam': ['1f451', '1f48e', '1f3c6', '2728', '1f4b0', '1f947', '1f680', '1f4af', '1fa99', '1f985'],
   };
+  const ETIQUETTES = Object.keys(DECOR).filter((e) => e.length > 1);
+  let roulette = null;
   let decorActuel = null;
 
   function decor(etiquette) {
@@ -105,7 +124,7 @@
     if (liste === decorActuel) return;
     decorActuel = liste;
     const hasard = (min, max) => min + Math.random() * (max - min);
-    document.getElementById('decor').innerHTML = Array.from({ length: 16 }, (_, i) => {
+    document.getElementById('decor').innerHTML = Array.from({ length: 18 }, (_, i) => {
       const nom = liste[i % liste.length];
       const loin = Math.random() < 0.4;
       const taille = loin ? hasard(60, 110) : hasard(120, 220);
@@ -117,28 +136,43 @@
   }
   decor('');
 
-  function afficher({ enCours, file }) {
+  function afficher({ enCours, file, suspense = 5000 }) {
     // On ne redessine le jugement que s'il change, sinon l'animation repartirait à chaque mouvement de la file.
     const cle = JSON.stringify(enCours);
     if (cle !== dernierJuge) {
       dernierJuge = cle;
+      const analyse = enCours?.etiquette === '…';
       document.body.dataset.etiquette = enCours?.etiquette ?? '';
       decor(enCours?.etiquette);
-      document.getElementById('juge').innerHTML = enCours
-        ? `<img src="${echap(enCours.avatar)}" alt="">
+      clearInterval(roulette);
+      const juge = document.getElementById('juge');
+      juge.className = 'carte' + (analyse ? ' analyse' : '');
+      juge.innerHTML = enCours
+        ? `<div class="scan"><img src="${echap(enCours.avatar)}" alt=""></div>
            <div class="pseudo">@${echap(enCours.pseudo)}</div>
            <div class="etiquette">${echap(enCours.etiquette)}</div>
-           <div class="verdict">${echap(enCours.verdict)}</div>`
+           ${analyse
+             ? `<div class="barre" style="--duree:${suspense / 1000}s"><div></div></div><div class="analyse-texte">Analyse du profil…</div>`
+             : `<div class="verdict">${echap(enCours.verdict)}</div>`}`
         : '<div class="attente">Tape !note dans le chat</div>';
+      if (analyse) {
+        let i = 0;
+        const el = juge.querySelector('.etiquette');
+        roulette = setInterval(() => { el.textContent = ETIQUETTES[i++ % ETIQUETTES.length]; }, 110);
+      }
     }
 
-    document.getElementById('file').innerHTML = file.map((p, i) => `
-      <li style="view-transition-name:${nomTransition(p.id)}">
-        <span class="rang">${i + 1}</span>
-        <img src="${echap(p.avatar)}" alt="">
-        <span class="nom">@${echap(p.pseudo)}</span>
-        ${p.coins ? `<span class="coins">🎁 ${p.coins}</span>` : ''}
-      </li>`).join('');
+    document.getElementById('file').innerHTML = Array.from({ length: 10 }, (_, i) => {
+      const p = file[i];
+      return p
+        ? `<li style="view-transition-name:${nomTransition(p.id)}">
+             <span class="rang">${i + 1}</span>
+             <img src="${echap(p.avatar)}" alt="">
+             <span class="nom">@${echap(p.pseudo)}</span>
+             ${p.coins ? `<span class="coins">🎁 ${p.coins}</span>` : ''}
+           </li>`
+        : `<li class="vide"><span class="rang">${i + 1}</span><img alt=""><span class="nom">—</span></li>`;
+    }).join('');
   }
 
   // Animation des photos qui montent dans la file (si le navigateur d'OBS la gère).

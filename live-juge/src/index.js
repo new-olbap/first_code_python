@@ -11,6 +11,7 @@ import { juger } from './juge.js';
 const PSEUDO_LIVE = process.env.TIKTOK_PSEUDO;
 const PORT = Number(process.env.PORT || 3000);
 const AFFICHAGE_MS = Number(process.env.AFFICHAGE_MS || 8000);
+const SUSPENSE_MS = Number(process.env.SUSPENSE_MS || 5000);
 if (!PSEUDO_LIVE) throw new Error('Mets ton pseudo TikTok dans le fichier .env (TIKTOK_PSEUDO=...)');
 
 const file = creerFile();
@@ -21,7 +22,7 @@ let enCours = null;
 const page = readFileSync(new URL('./affichage.html', import.meta.url));
 const ecrans = new Set();
 function diffuser() {
-  const etat = JSON.stringify({ enCours, file: file.apercu(10) });
+  const etat = JSON.stringify({ enCours, file: file.apercu(10), suspense: SUSPENSE_MS });
   for (const res of ecrans) res.write(`data: ${etat}\n\n`);
 }
 http.createServer((req, res) => {
@@ -132,7 +133,7 @@ for (;;) {
   const p = file.suivant();
   if (!p) { await sleep(1000); continue; }
 
-  enCours = { ...p, etiquette: '…', verdict: 'Analyse du profil en cours…' };
+  enCours = { ...p, etiquette: '…', verdict: '' };
   diffuser();
   try {
     const profil = (await profilDe(p.pseudo)) || {};
@@ -143,7 +144,8 @@ for (;;) {
       bio: profil.bio || p.bioLive,
       coins: coinsParPersonne.get(p.id) || 0,
     };
-    const j = await juger(complet);
+    // Temps de chargement minimum avant le verdict, pour le suspense.
+    const [j] = await Promise.all([juger(complet), sleep(SUSPENSE_MS)]);
     if (!j) throw new Error("l'IA n'a pas voulu juger ce profil");
     enCours = { ...p, ...j };
     diffuser();
