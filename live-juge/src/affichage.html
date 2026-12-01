@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Juge du live</title>
+<style>
+  /* Change les couleurs ici */
+  :root {
+    --fond: transparent;
+    --carte: rgba(10, 10, 20, 0.85);
+    --texte: #ffffff;
+    --accent: #ff2d75;
+    --doux: #a0a0b8;
+    --or: #ffd166;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    width: 1080px; height: 1920px; padding: 60px;
+    background: var(--fond); color: var(--texte);
+    font-family: system-ui, "Segoe UI", sans-serif;
+    display: flex; flex-direction: column; gap: 40px;
+  }
+  .carte { background: var(--carte); border-radius: 32px; padding: 40px; }
+  #juge { text-align: center; min-height: 760px; }
+  #juge img { width: 300px; height: 300px; border-radius: 50%; object-fit: cover; border: 8px solid var(--accent); }
+  #juge .pseudo { font-size: 48px; font-weight: 700; margin-top: 20px; }
+  #juge .etiquette { font-size: 120px; font-weight: 900; color: var(--accent); line-height: 1.1; margin: 20px 0; }
+  #juge .verdict { font-size: 42px; line-height: 1.3; }
+  #juge.vide { display: flex; align-items: center; justify-content: center; font-size: 56px; color: var(--doux); }
+  h2 { font-size: 44px; margin-bottom: 24px; }
+  ol { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+  li { display: flex; align-items: center; gap: 24px; font-size: 38px; }
+  li .rang { width: 60px; color: var(--doux); font-weight: 700; }
+  li img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; }
+  li .nom { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  li .coins { color: var(--or); font-weight: 700; }
+</style>
+</head>
+<body>
+  <section id="juge" class="carte vide">Tape !note dans le chat</section>
+  <section class="carte">
+    <h2>File d'attente</h2>
+    <ol id="file"></ol>
+  </section>
+<script>
+  const echap = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const nomTransition = (id) => 'u' + String(id).replace(/[^a-zA-Z0-9_-]/g, '_');
+
+  function afficher({ enCours, file }) {
+    const juge = document.getElementById('juge');
+    juge.className = 'carte' + (enCours ? '' : ' vide');
+    juge.innerHTML = enCours
+      ? `<img src="${echap(enCours.avatar)}" alt="">
+         <div class="pseudo">@${echap(enCours.pseudo)}</div>
+         <div class="etiquette">${echap(enCours.etiquette)}</div>
+         <div class="verdict">${echap(enCours.verdict)}</div>`
+      : 'Tape !note dans le chat';
+
+    document.getElementById('file').innerHTML = file.map((p, i) => `
+      <li style="view-transition-name:${nomTransition(p.id)}">
+        <span class="rang">${i + 1}</span>
+        <img src="${echap(p.avatar)}" alt="">
+        <span class="nom">@${echap(p.pseudo)}</span>
+        ${p.coins ? `<span class="coins">🎁 ${p.coins}</span>` : ''}
+      </li>`).join('');
+  }
+
+  // Animation des photos qui montent dans la file (si le navigateur d'OBS la gère).
+  new EventSource('/events').onmessage = (e) => {
+    const etat = JSON.parse(e.data);
+    document.startViewTransition ? document.startViewTransition(() => afficher(etat)) : afficher(etat);
+  };
+</script>
+</body>
+</html>
