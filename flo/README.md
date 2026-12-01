@@ -133,3 +133,17 @@ Seuls les liens de Google Agenda, d'iCloud et d'Outlook sont acceptés. Les év�
 
 1. Supabase > **SQL Editor** : exécuter `supabase/migrations/0017_agenda_externe.sql`, puis le test `supabase/tests/agenda_externe.sql`.
 2. **Vercel** : la variable `CRON_SECRET` (voir migration 0014) doit être présente, sinon les agendas connectés ne sont jamais lus.
+
+## L'IA lit la boîte mail : demandes, clients, entretiens (migration 0018)
+
+Dans Paramètres > **L'IA lit ma boîte mail**, chaque membre connecte sa boîte (adresse + mot de passe d'application ; Gmail, Orange, SFR, Free, Outlook, OVH…). Flo la lit en lecture seule :
+
+- **Rattrapage** (page `/parametres/boite-mail`, à lancer une fois) : les e-mails reçus et envoyés des 18 derniers mois (3 000 au plus), par étapes de 25 secondes. L'IA en sort les fiches clients (avec l'appareil), les demandes récentes encore sans réponse (→ Demandes), et les entretiens passés retrouvés dans les factures et attestations (→ « Entretiens à prévoir » dans À relancer, et le SMS 30 jours avant l'échéance).
+- **Tri continu** : à l'ouverture de l'Accueil ou des Demandes (au plus toutes les 10 minutes), les nouveaux e-mails sont lus après l'affichage de la page. Plus besoin du transfert Gmail ni du domaine pour recevoir les demandes.
+
+Flo ne garde pas les e-mails, seulement ce qui en sort. Le mot de passe est chiffré (AES-256-GCM) avec une clé qui n'est que dans Vercel. Seuls les serveurs de messagerie de la liste sont contactés.
+
+1. Supabase > **SQL Editor** : exécuter `supabase/migrations/0018_ia_boite_mail.sql`, puis le test `supabase/tests/ia_boite_mail.sql`. Créer la clé de chiffrement : `select encode(extensions.gen_random_bytes(32), 'base64');`
+2. **Vercel** : `MAIL_SECRET_KEY` (la clé de l'étape 1 : la changer rend les mots de passe enregistrés illisibles), `IA_API_KEY` (la clé du fournisseur d'IA), puis Redeploy. Facultatif : `IA_API_URL` (par défaut `https://api.deepseek.com` ; Mistral : `https://api.mistral.ai/v1`) et `IA_MODEL` (par défaut `deepseek-flash` ; Mistral : par ex. `mistral-small-latest`).
+
+Sans ces deux variables, la section n'apparaît pas. Le fournisseur d'IA est affiché à l'artisan avant qu'il connecte sa boîte : les e-mails contiennent les données de ses clients (RGPD), préférer un fournisseur hébergé en Europe pour de vrais clients.

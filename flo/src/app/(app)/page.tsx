@@ -6,6 +6,8 @@ import MiniCalendar from "@/components/MiniCalendar";
 import WeekChart, { type DayStat } from "@/components/WeekChart";
 import { primaryBtn, secondaryBtn } from "@/components/ui";
 import { addDays, addMonths, fmt, nowTimeIn, startOfMonth, startOfWeek, todayIn } from "@/lib/dates";
+import { after } from "next/server";
+import { syncNewMail } from "@/lib/mail-sync";
 import { createClient, getSession } from "@/lib/supabase/server";
 import { STATUS_LABEL, type AgendaRow } from "./agenda/types";
 
@@ -17,6 +19,7 @@ export default async function Dashboard() {
   const chartFrom = addDays(today, -29);
 
   const sb = await createClient();
+  after(() => syncNewMail(sb, session.user.id, session.organization!.name)); // nouveaux e-mails lus par l'IA, après l'affichage
   const [{ data }, { count: prospects }] = await Promise.all([
     sb.rpc("agenda", { p_from: chartFrom < prevMonth ? chartFrom : prevMonth, p_to: addDays(today, 60) }),
     sb.from("customers").select("id", { count: "exact", head: true }).eq("kind", "prospect").gte("created_at", monthStart),

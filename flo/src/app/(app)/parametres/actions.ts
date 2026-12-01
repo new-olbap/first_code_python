@@ -1,9 +1,12 @@
 "use server";
 import { redirect } from "next/navigation";
 import { createClient, getSession } from "@/lib/supabase/server";
-import { go, isPhone, str } from "@/lib/form";
+import { go, isEmail, isPhone, str } from "@/lib/form";
 import { calendarUrl } from "@/lib/busy";
 import { syncBusy } from "@/lib/busy-sync";
+import { guessHost, imapError, knownHost, withMailbox } from "@/lib/imap";
+import { mailReady } from "@/lib/mail-sync";
+import { seal } from "@/lib/secret-box";
 
 async function orgId() {
   const s = await getSession();
@@ -104,4 +107,36 @@ export async function disconnectCalendar() {
   const sb = await createClient();
   await sb.from("calendar_sources").delete().eq("user_id", s.user.id);
   go("/parametres", "info", "Agenda déconnecté : ses moments occupés ne sont plus pris en compte.");
+}
+
+// L'IA lit ma boîte mail : on vérifie d'abord que la messagerie accepte l'adresse et le mot de passe d'application.
+export async function connectMailbox(fd: FormData) {
+  const s = await getSession();
+  if (!s?.organization) redirect("/connexion");
+  if (!mailReady()) go("/parametres", "erreur", "La lecture des e-mails n’est pas encore activée sur Flo.");
+  const email = str(fd, "email", 254).toLowerCase();
+  const password = String(fd.get("password") ?? "").replace(/\s+/g, "").slice(0, 200); // Gmail affiche son code en 4 groupes
+  const host = str(fd, "host", 100) || guessHost(email);
+  if (!isEmail(email) || !password) go("/parametres", "erreur", "Indiquez l’adresse e-mail et le mot de passe d’application.");
+  if (!host || !knownHost(host)) go("/parametres", "erreur", "Choisissez votre messagerie dans la liste.");
+  try {
+    await withMailbox({ host, email, password }, async () => {});
+  } catch (e) {
+    go("/parametres", "erreur", imapError(e));
+  }
+  const sb = await createClient();
+  const { error } = await sb.from("mail_accounts").upsert(
+    { organization_id: s.organization.id, user_id: s.user.id, email, host, secret: seal(password), last_error: null },
+    { onConflict: "organization_id,user_id" },
+  );
+  if (error) go("/parametres", "erreur", "Connexion de la boîte impossible, veuillez réessayer.");
+  go("/parametres/boite-mail", "info", "Boîte mail connectée. Lancez le rattrapage : Flo lit vos e-mails des 18 derniers mois.");
+}
+
+export async function disconnectMailbox() {
+  const s = await getSession();
+  if (!s?.organization) redirect("/connexion");
+  const sb = await createClient();
+  await sb.from("mail_accounts").delete().eq("user_id", s.user.id);
+  go("/parametres", "info", "Boîte mail déconnectée : Flo ne la lit plus, et son mot de passe est effacé.");
 }

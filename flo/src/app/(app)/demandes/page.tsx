@@ -5,6 +5,8 @@ import Card from "@/components/Card";
 import { Notice, inputCls, primaryBtn, secondaryBtn } from "@/components/ui";
 import { bookingUrl as getBookingUrl } from "@/lib/booking";
 import { fmt } from "@/lib/dates";
+import { after } from "next/server";
+import { syncNewMail } from "@/lib/mail-sync";
 import { createClient, getSession } from "@/lib/supabase/server";
 import type { AgendaRow } from "../agenda/types";
 import { addEmailRequest, resolveRequest } from "./actions";
@@ -19,9 +21,10 @@ const ETAT = { new: "À traiter", accepted: "Acceptée", refused: "Refusée" };
 export default async function Demandes({ searchParams }: { searchParams: Promise<{ vue?: string; email?: string; erreur?: string; info?: string }> }) {
   const sp = await searchParams;
   const traitees = sp.vue === "traitees";
-  const org = (await getSession())!.organization!, tz = org.timezone;
+  const session = (await getSession())!, org = session.organization!, tz = org.timezone;
   const bookingUrl = await getBookingUrl(org.slug);
   const sb = await createClient();
+  after(() => syncNewMail(sb, session.user.id, org.name)); // nouveaux e-mails lus par l'IA, après l'affichage
   const q = sb.from("requests").select("id, status, source, message, created_at, appointment_id, customer:customers(id, first_name, last_name, phone, email, address)");
   const { data } = traitees ? await q.neq("status", "new").order("created_at", { ascending: false }).limit(50)
     : await q.eq("status", "new").order("created_at").limit(100);
