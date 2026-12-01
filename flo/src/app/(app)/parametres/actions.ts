@@ -2,6 +2,8 @@
 import { redirect } from "next/navigation";
 import { createClient, getSession } from "@/lib/supabase/server";
 import { go, isPhone, str } from "@/lib/form";
+import { calendarUrl } from "@/lib/busy";
+import { syncBusy } from "@/lib/busy-sync";
 
 async function orgId() {
   const s = await getSession();
@@ -79,4 +81,27 @@ export async function resetCalendar() {
   const { error } = await sb.rpc("my_calendar_token", { p_reset: true });
   if (error) go("/parametres", "erreur", "Impossible de créer un nouveau lien, veuillez réessayer.");
   go("/parametres", "info", "Nouveau lien créé : l’ancien ne fonctionne plus. Ajoutez le nouveau dans l’agenda de votre téléphone.");
+}
+
+// Agenda existant (Google, iPhone, Outlook) : chacun connecte le sien ; il est lu tout de suite.
+export async function connectCalendar(fd: FormData) {
+  const s = await getSession();
+  if (!s?.organization) redirect("/connexion");
+  const url = calendarUrl(str(fd, "url", 2000));
+  if (!url) go("/parametres", "erreur", "Lien non reconnu : collez l’adresse secrète iCal de Google Agenda, le lien public de l’iPhone ou le lien ICS d’Outlook.");
+  const sb = await createClient();
+  const { error } = await sb.from("calendar_sources").upsert({ organization_id: s.organization.id, user_id: s.user.id, url }, { onConflict: "organization_id,user_id" });
+  if (error) go("/parametres", "erreur", "Connexion de l’agenda impossible, veuillez réessayer.");
+  await syncBusy(sb, { org: s.organization.id });
+  const { data } = await sb.from("calendar_sources").select("last_error, busy_count").eq("user_id", s.user.id).maybeSingle();
+  if (data?.last_error) go("/parametres", "erreur", `Agenda enregistré, mais pas lu : ${data.last_error}`);
+  go("/parametres", "info", data?.busy_count != null ? `Agenda connecté : ${data.busy_count} moment(s) occupé(s) trouvé(s) dans les 2 prochains mois.` : "Agenda connecté : il sera lu au prochain affichage de l’agenda.");
+}
+
+export async function disconnectCalendar() {
+  const s = await getSession();
+  if (!s?.organization) redirect("/connexion");
+  const sb = await createClient();
+  await sb.from("calendar_sources").delete().eq("user_id", s.user.id);
+  go("/parametres", "info", "Agenda déconnecté : ses moments occupés ne sont plus pris en compte.");
 }

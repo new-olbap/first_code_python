@@ -121,3 +121,15 @@ SMS seulement vers les mobiles (06, 07, numéros étrangers), jamais vers les nu
 - **Itinéraire du jour** (vue Jour de l'agenda) : mes rendez-vous avec une adresse, dans l'ordre, ouverts dans Google Maps.
 
 Supabase > **SQL Editor** : exécuter `supabase/migrations/0015_avis_annulation_entretien.sql`, puis le test `supabase/tests/avis_annulation.sql`. Les SMS partent avec la configuration Brevo de la migration 0014.
+
+## Agenda existant connecté : Google, iPhone, Outlook (migration 0017)
+
+Dans Paramètres > **Mon agenda existant**, chaque membre colle le lien iCal secret de son agenda (Google : « Adresse secrète au format iCal » ; iPhone : lien du calendrier public ; Outlook : lien ICS publié). Flo en lit seulement les heures occupées, au plus toutes les 10 minutes (à l'affichage de la page de réservation ou de l'agenda) :
+
+- la page de réservation ne propose plus ces créneaux, et une réservation ne tombe jamais sur un membre déjà pris ;
+- l'agenda de Flo montre ces moments en gris pointillé « Occupé · Prénom ».
+
+Seuls les liens de Google Agenda, d'iCloud et d'Outlook sont acceptés. Les événements « disponible », annulés, ou venant de Flo lui-même sont ignorés.
+
+1. Supabase > **SQL Editor** : exécuter `supabase/migrations/0017_agenda_externe.sql`, puis le test `supabase/tests/agenda_externe.sql`.
+2. **Vercel** : la variable `CRON_SECRET` (voir migration 0014) doit être présente, sinon les agendas connectés ne sont jamais lus.

@@ -4,7 +4,7 @@ import Card from "@/components/Card";
 import { Field, Notice, inputCls, primaryBtn, secondaryBtn } from "@/components/ui";
 import { createClient, getSession } from "@/lib/supabase/server";
 import CopyButton from "@/components/CopyButton";
-import { deleteMyAccount, resetCalendar, updateEmailAlias, updateOrganization, updateProfile, updateSlug } from "./actions";
+import { connectCalendar, deleteMyAccount, disconnectCalendar, resetCalendar, updateEmailAlias, updateOrganization, updateProfile, updateSlug } from "./actions";
 
 // Mots qui font passer un e-mail dans Flo (filtre Gmail de l'artisan).
 const FILTRE = "devis OR rendez-vous OR intervention OR dépannage OR fuite OR panne";
@@ -21,6 +21,9 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
     sb.from("profiles").select("morning_digest").eq("id", session.user.id).maybeSingle(),
   ]);
   const { data: avis } = await sb.from("organizations").select("google_review_url").eq("id", org.id).maybeSingle(); // migration 0015
+  // Agenda existant connecté (migration 0017) : une erreur (table absente) cache la section.
+  const ext = await sb.from("calendar_sources").select("url, last_sync, last_error, busy_count").eq("user_id", session.user.id).maybeSingle();
+  const agendaExt = ext.error ? undefined : ext.data;
   // Adresse de réception : seulement une fois le domaine des e-mails réglé (variable FLO_EMAIL_DOMAIN sur Vercel, après la migration 0012).
   const domain = process.env.FLO_EMAIL_DOMAIN;
   const { data: mail } = domain ? await sb.from("organizations").select("email_alias, inbound_notice, inbound_notice_at").eq("id", org.id).single() : { data: null };
@@ -134,6 +137,40 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
               <p className="w-full text-xs text-muted">Court et facile à dire : le nom de famille ou de l’entreprise. Pensez à mettre à jour le filtre de votre messagerie.</p>
             </form>
           )}
+        </Card>
+      )}
+
+      {agendaExt !== undefined && (
+        <Card className="space-y-4">
+          <h2 className="text-lg font-semibold">Mon agenda existant</h2>
+          <p className="text-sm text-muted">
+            Vous avez déjà vos rendez-vous dans Google Agenda, l’iPhone ou Outlook ? Connectez-le : Flo ne proposera jamais en ligne un créneau
+            où vous êtes déjà pris. Flo lit seulement les heures occupées, pas le contenu de vos rendez-vous.
+          </p>
+          {agendaExt ? (<>
+            <p className="text-sm">
+              {agendaExt.last_error ? <span className="text-accent-2">⚠ {agendaExt.last_error}</span>
+                : agendaExt.last_sync ? <>✓ Connecté · {agendaExt.busy_count ?? 0} moment{(agendaExt.busy_count ?? 0) > 1 ? "s" : ""} occupé{(agendaExt.busy_count ?? 0) > 1 ? "s" : ""} dans les 2 prochains mois · relu {new Date(agendaExt.last_sync).toLocaleString("fr-FR", { timeZone: org.timezone, day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</>
+                : "✓ Connecté · première lecture au prochain affichage de l’agenda."}
+            </p>
+            <form action={disconnectCalendar}><button className={`${secondaryBtn} text-xs`}>Déconnecter cet agenda</button></form>
+          </>) : null}
+          <form action={connectCalendar} className="space-y-2">
+            <label className="block text-sm font-medium" htmlFor="ical">{agendaExt ? "Changer le lien" : "Lien secret de votre agenda (format iCal)"}</label>
+            <div className="flex flex-wrap gap-2">
+              <input id="ical" name="url" type="url" required maxLength={2000} placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" className={`${inputCls} min-w-0 flex-1 font-mono text-xs`} />
+              <button className={primaryBtn}>{agendaExt ? "Changer" : "Connecter"}</button>
+            </div>
+          </form>
+          <details className="border border-line">
+            <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Où trouver ce lien ?</summary>
+            <div className="space-y-3 border-t border-line px-4 py-4 text-sm text-muted">
+              <p><strong className="text-ink">Google Agenda</strong> (sur ordinateur) : roue dentée › Paramètres › à gauche, cliquez sur votre agenda › tout en bas, « Adresse secrète au format iCal » › copiez-la.</p>
+              <p><strong className="text-ink">iPhone (iCloud)</strong> : app Calendrier › Calendriers › ⓘ à côté de votre agenda › activez « Calendrier public » › « Partager le lien » › copiez-le.</p>
+              <p><strong className="text-ink">Outlook</strong> : Paramètres › Calendrier › Calendriers partagés › « Publier un calendrier » › choisissez « Peut afficher quand je suis occupé » › copiez le lien ICS.</p>
+              <p className="text-xs">Ce lien est personnel : chacun connecte le sien, et vos collègues ne le voient pas.</p>
+            </div>
+          </details>
         </Card>
       )}
 

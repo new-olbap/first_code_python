@@ -5,8 +5,9 @@ import { Notice, primaryBtn, secondaryBtn } from "@/components/ui";
 import { addDays, addMonths, fmt, isIsoDate, nowTimeIn, startOfMonth, startOfWeek, todayIn } from "@/lib/dates";
 import { createClient, getSession } from "@/lib/supabase/server";
 import { getTeam } from "@/lib/team";
+import { syncBusy } from "@/lib/busy-sync";
 import { toMin } from "./grid";
-import TimeGrid from "./TimeGrid";
+import TimeGrid, { type Busy } from "./TimeGrid";
 import { STATUS_CLS, type AgendaRow } from "./types";
 
 const VUES = { jour: "Jour", semaine: "Semaine", mois: "Mois" } as const;
@@ -31,12 +32,18 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
     : fmt(date, { month: "long", year: "numeric" });
 
   const sb = await createClient();
-  const [{ data }, team] = await Promise.all([sb.rpc("agenda", { p_from: days[0], p_to: days[days.length - 1] }), getTeam(sb)]);
+  await syncBusy(sb, { org: session.organization!.id });
+  const [{ data }, team, { data: occupe }] = await Promise.all([
+    sb.rpc("agenda", { p_from: days[0], p_to: days[days.length - 1] }), getTeam(sb),
+    sb.rpc("busy_agenda", { p_from: days[0], p_to: days[days.length - 1] }), // moments occupés des agendas connectés (migration 0017)
+  ]);
   team.sort((x, y) => x.user_id.localeCompare(y.user_id));
   const couleur = Object.fromEntries(team.map((m, i) => [m.user_id, COULEURS[i % COULEURS.length]]));
   const qui = team.some((m) => m.user_id === sp.qui) ? sp.qui! : null; // « voir seulement Lucas »
   const byDay = new Map<string, AgendaRow[]>();
   for (const a of (data ?? []) as AgendaRow[]) if (!qui || a.staff_id === qui) byDay.set(a.day, [...(byDay.get(a.day) ?? []), a]);
+  const busy = new Map<string, Busy[]>();
+  for (const b of (occupe ?? []) as Busy[]) if (!qui || b.user_id === qui) busy.set(b.day, [...(busy.get(b.day) ?? []), b]);
   const url = (v: Vue, d: string, q = qui) => `/agenda?vue=${v}&date=${d}${q ? `&qui=${q}` : ""}`;
   // Tournée du jour (vue Jour) : mes rendez-vous avec une adresse, dans l'ordre, ouverts dans Google Maps depuis ma position.
   // shortcut: 10 arrêts au plus (limite de Google Maps), sans optimiser l'ordre ; à revoir si les artisans s'en servent.
@@ -106,7 +113,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
           </div>
         </Card>
       ) : (
-        <TimeGrid days={days} byDay={byDay} today={today} nowMin={toMin(nowTimeIn(session.organization!.timezone))} couleur={team.length > 1 ? couleur : undefined} />
+        <TimeGrid days={days} byDay={byDay} today={today} nowMin={toMin(nowTimeIn(session.organization!.timezone))} couleur={team.length > 1 ? couleur : undefined} busy={busy} names={Object.fromEntries(team.map((m) => [m.user_id, m.name]))} />
       )}
     </main>
   );

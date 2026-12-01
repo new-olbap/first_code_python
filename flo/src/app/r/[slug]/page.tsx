@@ -5,6 +5,7 @@ import { Clock } from "lucide-react";
 import { Field, Notice, TextArea, buttonCls } from "@/components/ui";
 import { fmt, isIsoDate, todayIn } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
+import { syncBusy } from "@/lib/busy-sync";
 import { publicBook } from "./actions";
 
 type Info = { name: string; trade: string | null; timezone: string; services: { id: string; name: string; duration_minutes: number; price_cents: number | null }[] };
@@ -40,6 +41,7 @@ export default async function Reserver({ params, searchParams }: { params: Promi
 
   const byDay = new Map<string, string[]>();
   if (service) {
+    await syncBusy(sb, { slug }); // agendas existants de l'équipe (Google, iPhone, Outlook) relus si besoin
     const { data } = await sb.rpc("public_slots", { p_slug: slug, p_service: service.id, p_from: todayIn(info.timezone), p_days: 21 });
     for (const s of (data ?? []) as { slot_day: string; slot_time: string }[]) byDay.set(s.slot_day, [...(byDay.get(s.slot_day) ?? []), s.slot_time]);
   }
