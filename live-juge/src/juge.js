@@ -2,11 +2,13 @@ import Anthropic from '@anthropic-ai/sdk';
 
 const client = new Anthropic();
 const MODELE = process.env.MODELE || 'claude-opus-5-5';
-export const ETIQUETTES = ['UHQ', 'HTN', 'LTN', 'PNJ', 'random', 'floco', 'Trou Adam'];
+// De la pire à la meilleure.
+export const ETIQUETTES = ['PNJ', 'random', 'floco', 'LTN', 'HTN', 'UHQ', 'True Adam'];
 
 const CONSIGNES = `Tu es le juge d'un live TikTok. Tu notes le PROFIL TikTok des spectateurs, en français, ton jeune et chambreur.
 
-Étiquettes possibles (de la meilleure à la pire, à peu près) : ${ETIQUETTES.join(', ')}.
+Étiquettes possibles, de la pire à la meilleure : ${ETIQUETTES.join(' < ')}.
+PNJ est tout en bas. True Adam est au-dessus de UHQ : réserve-le aux profils exceptionnels, c'est rare.
 
 Critères :
 - Pseudo (@) : moins il a de caractères, plus il est rare et impressionnant (4 lettres = très fort).
