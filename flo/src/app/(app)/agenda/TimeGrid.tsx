@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { fmt } from "@/lib/dates";
-import { layoutDay } from "./grid";
+import { layoutDay, toMin } from "./grid";
 import type { AgendaRow, Status } from "./types";
 
 const HOUR = 56; // hauteur d'une heure en pixels
+
+// Moment occupé dans l'agenda existant d'une personne (Google, iPhone, Outlook), sans titre.
+export type Busy = { user_id: string; day: string; start_time: string; end_time: string };
 const BLOCK: Record<Status, string> = {
   confirmed: "bg-ink text-bg",
   pending: "bg-accent-2 text-black",
@@ -12,8 +15,9 @@ const BLOCK: Record<Status, string> = {
 
 // Grille horaire façon Google Agenda (jour ou semaine). Un clic sur un créneau vide ouvre « Nouveau rendez-vous ».
 // couleur : une couleur par personne (bande à gauche de chaque rendez-vous), quand l'équipe compte plusieurs membres.
-export default function TimeGrid({ days, byDay, today, nowMin, couleur }: {
+export default function TimeGrid({ days, byDay, today, nowMin, couleur, busy, names }: {
   days: string[]; byDay: Map<string, AgendaRow[]>; today: string; nowMin: number; couleur?: Record<string, string>;
+  busy?: Map<string, Busy[]>; names?: Record<string, string>;
 }) {
   const placed = new Map(days.map((d) => [d, layoutDay(byDay.get(d) ?? [])]));
   const all = [...placed.values()].flat();
@@ -53,6 +57,17 @@ export default function TimeGrid({ days, byDay, today, nowMin, couleur }: {
                   <span className="absolute -left-1 -top-1 h-2.5 w-2.5 rounded-full bg-accent-2" />
                 </div>
               )}
+              {(busy?.get(d) ?? []).map((b, i) => {
+                // Coupé aux heures affichées ; ne gêne pas le clic sur les heures (pointer-events-none).
+                const s = Math.max(toMin(b.start_time), first * 60), e = Math.min(b.end_time === "24:00" ? 1440 : toMin(b.end_time), last * 60);
+                if (e <= s) return null;
+                return (
+                  <div key={`b${i}`} aria-hidden className="pointer-events-none absolute inset-x-0.5 overflow-hidden border border-dashed border-line bg-white/5 px-1.5 py-1 text-xs text-muted"
+                    style={{ top: y(s) + 1, height: Math.max(y(e) - y(s) - 2, 18), ...(couleur ? { borderLeft: `4px solid ${couleur[b.user_id]}` } : {}) }}>
+                    Occupé{couleur && names?.[b.user_id] ? ` · ${names[b.user_id]}` : ""}
+                  </div>
+                );
+              })}
               {placed.get(d)!.map(({ e: a, start, end, lane, lanes }) => {
                 const height = Math.max(((end - start) * HOUR) / 60, 22);
                 return (
