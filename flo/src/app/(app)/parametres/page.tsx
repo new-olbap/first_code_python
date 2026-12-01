@@ -4,7 +4,10 @@ import Card from "@/components/Card";
 import { Field, Notice, inputCls, primaryBtn, secondaryBtn } from "@/components/ui";
 import { createClient, getSession } from "@/lib/supabase/server";
 import CopyButton from "@/components/CopyButton";
-import { connectCalendar, deleteMyAccount, disconnectCalendar, resetCalendar, updateEmailAlias, updateOrganization, updateProfile, updateSlug } from "./actions";
+import { iaProvider } from "@/lib/ia";
+import { PROVIDERS } from "@/lib/imap";
+import { mailReady, type Backfill } from "@/lib/mail-sync";
+import { connectCalendar, connectMailbox, deleteMyAccount, disconnectCalendar, disconnectMailbox, resetCalendar, updateEmailAlias, updateOrganization, updateProfile, updateSlug } from "./actions";
 
 // Mots qui font passer un e-mail dans Flo (filtre Gmail de l'artisan).
 const FILTRE = "devis OR rendez-vous OR intervention OR dépannage OR fuite OR panne";
@@ -24,6 +27,10 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
   // Agenda existant connecté (migration 0017) : une erreur (table absente) cache la section.
   const ext = await sb.from("calendar_sources").select("url, last_sync, last_error, busy_count").eq("user_id", session.user.id).maybeSingle();
   const agendaExt = ext.error ? undefined : ext.data;
+  // L'IA lit ma boîte mail (migration 0018 + IA_API_KEY et MAIL_SECRET_KEY sur Vercel) : sinon la section est cachée.
+  const mb = mailReady() ? await sb.from("mail_accounts").select("email, backfill, last_error").eq("user_id", session.user.id).maybeSingle() : null;
+  const boite = !mb || mb.error ? undefined : mb.data;
+  const rattrapage = boite?.backfill as Backfill | null | undefined;
   // Adresse de réception : seulement une fois le domaine des e-mails réglé (variable FLO_EMAIL_DOMAIN sur Vercel, après la migration 0012).
   const domain = process.env.FLO_EMAIL_DOMAIN;
   const { data: mail } = domain ? await sb.from("organizations").select("email_alias, inbound_notice, inbound_notice_at").eq("id", org.id).single() : { data: null };
@@ -169,6 +176,53 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
               <p><strong className="text-ink">iPhone (iCloud)</strong> : app Calendrier › Calendriers › ⓘ à côté de votre agenda › activez « Calendrier public » › « Partager le lien » › copiez-le.</p>
               <p><strong className="text-ink">Outlook</strong> : Paramètres › Calendrier › Calendriers partagés › « Publier un calendrier » › choisissez « Peut afficher quand je suis occupé » › copiez le lien ICS.</p>
               <p className="text-xs">Ce lien est personnel : chacun connecte le sien, et vos collègues ne le voient pas.</p>
+            </div>
+          </details>
+        </Card>
+      )}
+
+      {boite !== undefined && (
+        <Card className="space-y-4">
+          <h2 className="text-lg font-semibold">L’IA lit ma boîte mail</h2>
+          <p className="text-sm text-muted">
+            Flo lit vos e-mails et prépare tout : les demandes à traiter, les fiches clients, et les entretiens à prévoir retrouvés dans vos
+            factures et attestations des 18 derniers mois. Ensuite, chaque nouvel e-mail est rangé tout seul. Flo ne garde pas vos e-mails,
+            seulement ce qui en sort. Le texte des e-mails est analysé par {iaProvider()}.
+          </p>
+          {boite ? (<>
+            <p className="text-sm">
+              ✓ <strong>{boite.email}</strong>
+              {rattrapage ? ` · rattrapage : ${rattrapage.done} / ${rattrapage.total} e-mails lus` : " · rattrapage pas encore lancé"}
+            </p>
+            {boite.last_error && <p className="text-sm text-accent-2">⚠ {boite.last_error}</p>}
+            <div className="flex flex-wrap gap-2">
+              <Link href="/parametres/boite-mail" className={primaryBtn}>
+                {!rattrapage ? "Lancer le rattrapage" : rattrapage.done < rattrapage.total ? "Continuer le rattrapage" : "Voir le rattrapage"}
+              </Link>
+              <form action={disconnectMailbox}><button className={secondaryBtn}>Déconnecter</button></form>
+            </div>
+          </>) : (
+            <form action={connectMailbox} className="space-y-3">
+              <Field label="Adresse e-mail" name="email" type="email" required maxLength={254} defaultValue={session.user.email ?? ""} />
+              <label className="block text-sm font-medium">
+                Messagerie
+                <select name="host" className={`${inputCls} mt-1`} defaultValue="">
+                  <option value="">Trouver toute seule (Gmail, Orange, SFR, Free, Outlook…)</option>
+                  {Object.entries(PROVIDERS).map(([n, h]) => <option key={h} value={h}>{n}</option>)}
+                </select>
+              </label>
+              <Field label="Mot de passe d’application" name="password" type="password" required maxLength={200} autoComplete="off" />
+              <button className={primaryBtn}>Connecter ma boîte mail</button>
+            </form>
+          )}
+          <details className="border border-line">
+            <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Créer un mot de passe d’application</summary>
+            <div className="space-y-3 border-t border-line px-4 py-4 text-sm text-muted">
+              <p>C’est un mot de passe spécial, juste pour Flo : votre vrai mot de passe reste secret, et vous pouvez l’effacer quand vous voulez.</p>
+              <p><strong className="text-ink">Gmail</strong> : activez la validation en deux étapes, puis ouvrez myaccount.google.com/apppasswords › nom « Flo » › copiez les 16 lettres.</p>
+              <p><strong className="text-ink">Outlook / Hotmail</strong> : account.microsoft.com › Sécurité › Options de sécurité avancées › Mots de passe d’application.</p>
+              <p><strong className="text-ink">Yahoo, iCloud</strong> : réglages de sécurité du compte › « Mot de passe d’application » (ou « Mots de passe pour app »).</p>
+              <p><strong className="text-ink">Orange, SFR, Free, La Poste, OVH</strong> : le mot de passe habituel de la messagerie suffit en général.</p>
             </div>
           </details>
         </Card>
