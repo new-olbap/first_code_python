@@ -62,10 +62,11 @@ export async function backfillStep(sb: SupabaseClient, acc: MailAccount, artisan
         const take = cur[1].splice(0, STEP);
         const mails = await readMails(c, cur[0], take);
         const out = await analyse(mails, artisan);
-        const rows = await items(mails, out, async (m, o) => !!sent && cur[0] === "INBOX" && !!o.email && !!m.at && await repliedSince(c, sent, o.email, m.at));
+        const rows = await items(mails, out, // Un e-mail envoyé par l'artisan (dossier Envoyés) n'est jamais une demande à traiter.
+          async (m, o) => cur[0] !== "INBOX" || (!!sent && !!o.email && !!m.at && await repliedSince(c, sent, o.email, m.at)));
         if (rows.length) {
           const { data, error } = await sb.rpc("mail_import", { p_org: acc.organization_id, p_items: rows });
-          if (error) throw new Error("Enregistrement impossible, réessayez.");
+          if (error) throw new Error(`Enregistrement impossible (${error.message.slice(0, 150)}).`);
           for (const k of ["clients", "demandes", "entretiens"] as const) st.found[k] += (data as Found)[k] ?? 0;
         }
         st.done += take.length;
@@ -104,7 +105,7 @@ export async function syncNewMail(sb: SupabaseClient, userId: string, artisan: s
       const rows = await items(mails, await analyse(mails, artisan), async () => false);
       if (rows.length) {
         const { error } = await sb.rpc("mail_import", { p_org: acc.organization_id, p_items: rows });
-        if (error) throw new Error("Enregistrement impossible, réessayez.");
+        if (error) throw new Error(`Enregistrement impossible (${error.message.slice(0, 150)}).`);
       }
       return { inbox_uid: uids[uids.length - 1], uid_validity: validity };
     });
