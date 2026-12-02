@@ -104,17 +104,21 @@ Chiffres mesurés : coupes détectées automatiquement (changement de plan), ima
 
 ---
 
-## Recette actuelle (edit Eris v7, 11,6 s, son « LARP »)
+## Recette actuelle (edit Eris v8, 33 s, musique de la réf. 7)
 
-| Moment | Rythme | Effets |
-|---|---|---|
-| 0 → 2,23 s intro | 1 photo par battement | `pile` : grandes photos empilées sur fond gris |
-| 2,23 → 3,67 s montée | battements de cœur | travelling du corps au visage, fond sombre, **ERIS 3D arrive du fond, fait un tour**, montée au blanc |
-| 3,67 s drop | | ERIS fonce vers la caméra, `impact` (rayons dorés) |
-| 3,67 → 7,11 s drop | 1 coupe / battement | `carte` en séries de 3, une `plein` et un `volet` pour respirer |
-| 7,11 → 9,43 s rampe | 1 coupe / battement | idem |
-| 9,43 → 10,94 s climax | 2 coupes / battement | `carte` plus rapides, un seul `nuit` |
-| 10,94 s → fin | | dernier portrait, `mots_finaux` ERIS / BOREAS / GREYRAT, fondu |
+Musique : 0–4,2 s montée douce, drop à 4,23 s (kick toutes les ~0,62 s), accalmie 24–28 s, 2e drop à 28,7 s.
+Le fichier son va dans `edits/medias/musique.mp3`.
+
+| Chapitre | Rythme | Style | Inspiré de |
+|---|---|---|---|
+| 0 → 2,32 s intro | 1 photo par kick | `pile` : grandes photos empilées sur fond gris | réf. 8 |
+| 2,32 → 4,23 s montée | battements de cœur | travelling corps → visage, **ERIS 3D arrive, tourne**, montée au blanc | — |
+| 4,23 s drop | | ERIS fonce vers la caméra, `impact` (rayons dorés) | réf. 4 |
+| 4,23 → 14,26 s | 1 coupe par kick | `carte` en séries de 3, `plein` et `volet` pour respirer | réf. 8 |
+| 14,26 → 24 s | 1 coupe par kick | chapitre **noir et blanc sauf le rouge**, entrée en flou radial, un seul `nuit` à la fin | réf. 6, réf. 1 |
+| 24 → 28,7 s accalmie | 2 plans lents | travelling lent, bandes noires, la lumière remonte | réf. 5, réf. 4 |
+| 28,7 → 31,8 s 2e drop | 2 coupes par kick | `impact` puis `carte` rapides, un `nuit` | — |
+| 31,8 s → fin | | portrait, `mots_finaux` ERIS / BOREAS / GREYRAT | réf. 8 |
 
 Les autres effets de la palette restent disponibles dans le code mais ne sont plus utilisés.
 

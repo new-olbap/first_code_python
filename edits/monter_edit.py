@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 MEDIAS = Path(__file__).parent / 'medias'
-SON = MEDIAS / 'son.mp3'
+SON = MEDIAS / 'musique.mp3'
 SORTIE = sys.argv[1] if len(sys.argv) > 1 else 'edit.mp4'
 
 
@@ -33,7 +33,7 @@ def battements(fichier):
 if SORTIE == '--battements':
     print(battements(sys.argv[2]))
     sys.exit()
-T, FPS, FIN = 1080, 60, 11.6
+T, FPS, FIN = 1080, 60, 33.2
 POLICE = '/usr/share/fonts/opentype/inter/InterDisplay-Black.otf'
 POLICE_FINE = '/usr/share/fonts/opentype/inter/Inter-SemiBold.otf'
 
@@ -43,32 +43,32 @@ IMAGES = [
     ('edit6.jpg', .5, .4), ('edit7.jpg', .5, .45), ('edit8.jpg', .5, .4), ('edit9.jpg', .5, .45),
 ]
 
-# ---------- Rythme : battements du son (python3 edits/monter_edit.py --battements son.mp3), et moments clés ----------
-BEATS = [0.46, 0.79, 1.11, 1.35, 1.58, 2.00, 2.23, 3.67, 3.99, 4.30, 4.55, 4.95, 5.27, 5.60, 5.83, 6.22, 6.55,
-         6.87, 7.11, 7.50, 7.83, 8.15, 8.38, 8.78, 9.10, 9.43, 9.75, 10.08, 10.38, 10.70, 10.94]
-MONTEE, DROP, RAMPE, CLIMAX, OUTRO = 2.23, 3.67, 7.11, 9.43, 10.94
-COUPES = [0.0] + BEATS
-for a, b in zip(BEATS, BEATS[1:]):
-    n = 2 if CLIMAX <= a and b <= OUTRO else 1  # climax en double tempo
-    COUPES += [a + (b - a) * j / n for j in range(1, n)]
-COUPES.sort()
+# ---------- Rythme : kicks de la musique (python3 edits/monter_edit.py --battements ...), puis les chapitres ----------
+KICKS = [0.46, 0.93, 1.39, 2.32, 2.83, 3.44, 4.23, 4.88, 5.48, 6.08, 6.73, 7.34, 7.99, 8.59, 9.24, 9.89, 10.5, 11.1, 11.75, 12.35, 13.0,
+         14.26, 14.91, 15.51, 16.11, 16.76, 17.37, 18.02, 18.62, 19.27, 19.88, 20.53, 21.13, 21.78, 22.38, 23.03,
+         28.7, 29.3, 29.91, 30.56, 31.16, 31.81, 32.42]
+MONTEE, DROP, ROUGE, CALME, FINAL, OUTRO = 2.32, 4.23, 14.26, 24.0, 28.7, 31.81
+COUPES = [0.0, CALME, 26.19] + [k for k in KICKS if k < CALME or FINAL <= k <= OUTRO]
+COUPES += [(a + b) / 2 for a, b in zip(KICKS, KICKS[1:]) if FINAL <= a and b <= OUTRO]  # 2e drop en double tempo
+COUPES = sorted(c for c in COUPES if not MONTEE < c < DROP)  # la montée est un seul plan
 
 
 def phase(c):
     if c < MONTEE: return 'intro'
     if c == MONTEE: return 'montee'
-    if c < RAMPE: return 'drop'
-    if c < CLIMAX: return 'rampe'
-    if c < OUTRO: return 'climax'
+    if c < ROUGE: return 'drop'
+    if c < CALME: return 'rouge'
+    if c < FINAL: return 'calme'
+    if c < OUTRO: return 'final'
     return 'outro'
 
 
-PULSATIONS = [2.23, 2.59, 2.95, 3.31, 3.45, 3.55, 3.61]  # battements de cœur pendant la montée
+PULSATIONS = [2.32, 2.83, 3.44, 3.8, 3.98, 4.1, 4.17]  # battements de cœur pendant la montée
 
 random.seed(7)
 ordre, transitions, pioche = [], [], []
 for c in COUPES:
-    special = {MONTEE: 2, DROP: 3, OUTRO: 1}.get(c)
+    special = {MONTEE: 2, DROP: 3, CALME: 2, 26.19: 3, OUTRO: 1}.get(c)
     if special is not None:
         ordre.append(special)
     else:
@@ -79,11 +79,10 @@ for c in COUPES:
         ordre.append(pioche.pop())
     transitions.append(random.choice(['zoom', 'whip', 'glitch', 'zoom', 'whipv', 'rouge']))
 apres_drop = [c for c in COUPES if c >= DROP]
-apres_rampe = [c for c in COUPES if c >= RAMPE]
 SEQUENCES = {  # « carte » = une grande photo qui arrive par-dessus ; « plein » = une image en plein écran pour respirer
-    'drop': ['impact', 'carte', 'carte', 'carte', 'plein', 'carte', 'carte', 'carte', 'volet', 'carte', 'carte'],
-    'rampe': ['plein', 'carte', 'carte', 'carte', 'volet', 'carte', 'carte'],
-    'climax': ['plein', 'carte', 'carte', 'carte', 'carte', 'nuit', 'carte', 'carte', 'carte', 'carte'],
+    'drop': ['impact', 'carte', 'carte', 'carte', 'plein', 'carte', 'carte', 'carte', 'volet', 'carte', 'carte', 'carte', 'plein', 'carte', 'carte'],
+    'rouge': ['rouge'] * 14 + ['nuit'],  # chapitre noir et blanc sauf le rouge, un seul passage bleu nuit à la fin
+    'final': ['impact', 'carte', 'carte', 'carte', 'carte', 'nuit', 'carte', 'carte', 'carte', 'carte'],
 }
 EFFET = {}
 for _ph, _seq in SEQUENCES.items():
@@ -145,7 +144,7 @@ def masque_titre(texte, taille, espacement):
 
 MASQUE_3D = masque_titre('ERIS', 250, 28)
 W3, H3 = MASQUE_3D.size
-SORTIE_T = 3.62  # au drop, le mot fonce vers la caméra
+SORTIE_T = DROP - .05  # au drop, le mot fonce vers la caméra
 # Face avant : dégradé chrome, du blanc vers le rouge.
 _arrets = [(0, (255, 255, 255)), (.42, (255, 222, 200)), (.52, (255, 120, 90)), (1, (190, 15, 25))]
 _v = np.linspace(0, 1, H3)
@@ -268,7 +267,7 @@ def titre3d(img, t, cx, cy):
     e = min(1, (t - MONTEE) / .35)
     D = 6000 - 4600 * ease_out_back(e)
     alpha = min(1, (t - MONTEE) / .1)
-    s = min(1, max(0, (t - 2.8) / .55))
+    s = min(1, max(0, (t - MONTEE - .6) / .55))
     tour = 360 * s * s * (3 - 2 * s)  # un tour complet, qui accélère puis ralentit
     ay = math.radians(-100 + 84 * e + tour + 4 * math.sin((t - MONTEE) * 1.4))
     ax = math.radians(9 + 2 * math.sin((t - MONTEE) * 1.1))
@@ -295,7 +294,7 @@ def titre3d(img, t, cx, cy):
     except np.linalg.LinAlgError:
         return img
     xs = np.arange(W3)[None, :] + np.arange(H3)[:, None] * .6
-    reflet = np.exp(-((xs - (-300 + (W3 + 900) * min(1, max(0, (t - 3.3) / .3)))) / 45) ** 2)[..., None]
+    reflet = np.exp(-((xs - (-300 + (W3 + 900) * min(1, max(0, (t - MONTEE - 1.1) / .3)))) / 45) ** 2)[..., None]
     rgba = np.dstack([np.clip(FACE + reflet * 255, 0, 255), np.asarray(MASQUE_3D, np.float32)]).astype(np.uint8)
     fa = np.asarray(Image.fromarray(rgba, 'RGBA').transform((T, T), Image.PERSPECTIVE, c_face, Image.BILINEAR), np.float32)
     a = fa[..., 3:] / 255 * alpha
@@ -455,8 +454,8 @@ def rafale(k, t):
     return np.asarray(img, np.float32)
 
 
-MOTS = [(10.94, calque_texte('ERIS', POLICE, 130, 6, 14, (0, 0, 0))), (11.13, calque_texte('BOREAS', POLICE, 130, 6, 14, (0, 0, 0))),
-        (11.35, calque_texte('GREYRAT', POLICE, 130, 6, 14, (0, 0, 0)))]
+MOTS = [(OUTRO, calque_texte('ERIS', POLICE, 130, 6, 14, (0, 0, 0))), (OUTRO + .3, calque_texte('BOREAS', POLICE, 130, 6, 14, (0, 0, 0))),
+        (KICKS[-1], calque_texte('GREYRAT', POLICE, 130, 6, 14, (0, 0, 0)))]
 
 
 def mots_finaux(img, t):
@@ -511,7 +510,17 @@ def rendu(n):
         force_glitch = .6 * p ** 3 if rng.random() < p ** 3 else 0
         rgb = int(2 + 10 * p ** 2)
         if t > DROP - .15: flash = ((t - (DROP - .15)) / .15) ** 2
-    elif ph in ('drop', 'rampe', 'climax'):
+    elif ph == 'calme':
+        # Accalmie : deux plans lents avec bandes noires (comme l'edit au crayon et la cinématique), puis la lumière remonte.
+        p = u / dur
+        if debut == CALME:
+            img = cadre(2, 1.15, fy=.25 + .45 * p) * .7  # travelling lent du visage vers les épées
+        else:
+            img = cadre(3, 1.05 + .3 * p * p) * (.55 + .45 * p)
+            if u < .4: img = img * (u / .4) + cadre(2, 1.15, fy=.7) * .7 * (1 - u / .4)  # fondu enchaîné
+            if t > FINAL - .2: flash = ((t - (FINAL - .2)) / .2) ** 2
+        force_braises, force_bloom, rgb, bandes = .5, .4, 1, 110
+    elif ph in ('drop', 'rouge', 'final'):
         # Après le drop : un effet différent à chaque coupe, et une caméra 3D qui tourne doucement au lieu de vibrer.
         eff = EFFET[debut]
         etx = ety = 1.
@@ -547,18 +556,18 @@ def rendu(n):
         if eff == 'nuit': img = nuit(img)
         if eff == 'traverse' and u < .18: img = flou_zoom(img, .5 * (1 - u / .18))
         if eff == 'cercle' and u < .2 and k > 0: img = cercle(cadre(ordre[k - 1], 1.1), img, u / .2)
-        if eff == 'rouge': img = rouge_selectif(img)
+        if eff == 'rouge': img = rouge_selectif(flou_zoom(img, .3 * math.exp(-u / .08)))  # entrée en flou radial, comme l'edit 1
         if eff == 'vague': img = vague(img, 45 * math.exp(-u / .14), t)
         if eff not in ('triptyque', 'grille'):
             img = incliner(img, .1 * math.sin(t * 1.6), .05 * math.sin(t * 1.15))
         flash = (1.0 * math.exp(-u / .1)) if eff == 'impact' else .18 * math.exp(-u / .05)
         rgb = 3
-        force_braises = .9 if ph == 'climax' else .6
+        force_braises = .9 if ph == 'final' else .6
         force_bloom = .55
     else:
         # Fin : dernier portrait, lente poussée, nom qui apparaît, fondu.
         img = cadre(1, 1.05 + .12 * u / (FIN - OUTRO))
-        flash = .7 * math.exp(-u / .1) + (.35 * math.exp(-(t - 11.35) / .08) if t >= 11.35 else 0)
+        flash = .7 * math.exp(-u / .1) + (.35 * math.exp(-(t - KICKS[-1]) / .08) if t >= KICKS[-1] else 0)
         force_braises, force_bloom = 1.0, .7
         img = mots_finaux(img, t)
 
