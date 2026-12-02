@@ -3,7 +3,7 @@ liste de points forts qui défile à gauche, carton final. Mêmes instants de co
 
     python3 edits/monter_biographie.py sortie.mp4
 
-Médias dans edits/medias/ (non versionné) : edit1.jpg … edit9.jpg et biographie.mp3 (le son de la réf. 3).
+Médias dans edits/medias/ (non versionné) : edit1.jpg … edit19.jpg et biographie.mp3 (le son de la réf. 3).
 """
 import bisect, math, subprocess, sys
 from pathlib import Path
@@ -22,14 +22,16 @@ SANS_GRAS = '/usr/share/fonts/opentype/inter/InterDisplay-ExtraBold.otf'
 
 # (fichier, centre du cadrage x, y)
 IMAGES = [('edit1.jpg', .5, .3), ('edit2.jpg', .5, .45), ('edit3.jpg', .5, .2), ('edit4.jpg', .5, .4), ('edit5.jpg', .4, .45),
-          ('edit6.jpg', .5, .4), ('edit7.jpg', .5, .45), ('edit8.jpg', .5, .4), ('edit9.jpg', .5, .45)]
+          ('edit6.jpg', .5, .4), ('edit7.jpg', .5, .45), ('edit8.jpg', .5, .4), ('edit9.jpg', .5, .45),
+          ('edit10.jpg', .55, .38), ('edit11.jpg', .5, .45), ('edit12.jpg', .6, .25), ('edit13.jpg', .45, .2), ('edit14.jpg', .55, .4),
+          ('edit15.jpg', .45, .45), ('edit16.jpg', .5, .3), ('edit17.jpg', .5, .3), ('edit18.jpg', .4, .3), ('edit19.jpg', .6, .35)]
 
 # ---------- Montage : (début, type de plan, image) aux instants de coupe mesurés sur l'original ----------
 LISTE_COUPES = [6.933, 7.3, 7.6, 7.867, 8.133, 8.533, 8.967, 9.433, 9.833, 10.033, 10.3, 10.7, 11.133, 11.5, 12.1, 12.433,
                 12.933, 13.367, 13.767, 14.2, 14.433, 14.767, 15.1, 15.6, 15.967]
-_ordre_liste = [1, 7, 0, 4, 8, 5, 3, 6, 1, 0, 7, 4, 8, 2, 5, 6, 3, 1, 7, 0, 8, 4, 5, 3, 1]
-PLANS = ([(c, 'citation', i) for c, i in zip([0, .5, .967, 1.367, 1.767, 2.133, 2.6], [3, 1, 8, 0, 5, 4, 7])]
-         + [(2.933, 'nuage', None), (5.1, 'nuage2', 2), (6.0, 'carte', 2), (6.267, 'page', None), (6.467, 'dico', None)]
+_ordre_liste = [13, 1, 18, 9, 7, 15, 0, 11, 4, 16, 8, 12, 5, 17, 3, 10, 6, 13, 18, 1, 15, 9, 0, 16, 11]
+PLANS = ([(c, 'citation', i) for c, i in zip([0, .5, .967, 1.367, 1.767, 2.133, 2.6], [3, 18, 1, 11, 8, 16, 12])]
+         + [(2.933, 'nuage', None), (5.1, 'nuage2', 14), (6.0, 'carte', 14), (6.267, 'page', None), (6.467, 'dico', None)]
          + [(c, 'liste', i) for c, i in zip(LISTE_COUPES, _ordre_liste)]
          + [(16.2, 'fin', None)])
 DEBUTS = [p[0] for p in PLANS]
@@ -231,16 +233,13 @@ def rendu(n):
         if genre == 'citation': img = poser(img, CIT_1 if t < 2.0 else CIT_2, T // 2 - (CIT_1 if t < 2.0 else CIT_2).shape[1] // 2, int(T * .45))
         else: img = liste(img, t)
     elif genre == 'nuage':
-        s = 1.08 - .06 * u / dur  # le nuage de mots recule lentement
+        s = 1.02 + .05 * u / dur  # le nuage de mots avance doucement
         c = T / s
         img = np.asarray(Image.fromarray(NUAGE.astype(np.uint8)).resize((T, T), Image.BILINEAR, box=((T - c) / 2, (T - c) / 2, (T + c) / 2, (T + c) / 2)), np.float32)
         img = poser(img, CIT_3, T // 2 - CIT_3.shape[1] // 2, int(T * .4))
     elif genre in ('nuage2', 'carte'):
-        # Nuage de mots en petit en haut, le personnage de dos en bas, « Run away...? »
-        img = lueur(cadre(2, 1.0, fy=.72), .25)
-        petit = np.asarray(Image.fromarray(NUAGE.astype(np.uint8)).resize((640, 640)), np.float32)
-        m = np.clip(1 - (petit.mean(2, keepdims=True) - 120) / 135, 0, 1)  # on ne garde que les lettres
-        img[40:680, 220:860] = img[40:680, 220:860] * (1 - m * .85) + petit * m * .85
+        # Eris de dos, « Run away...? »
+        img = lueur(cadre(14, 1.0 + .04 * (t - 5.1), fy=.5), .25)
         img = poser(img, CIT_4, T // 2 - CIT_4.shape[1] // 2, int(T * .55))
         if genre == 'carte': img = poser(img, CARTE, 260, 300)
     elif genre == 'page':
