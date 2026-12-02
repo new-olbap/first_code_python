@@ -7,6 +7,7 @@ import { TikTokLiveConnection, WebcastEvent, ControlEvent } from 'tiktok-live-co
 import { creerFile } from './file.js';
 import { lireProfil } from './profil.js';
 import { juger } from './juge.js';
+import { creerSoiree } from './soiree.js';
 
 const PSEUDO_LIVE = process.env.TIKTOK_PSEUDO;
 const PORT = Number(process.env.PORT || 3000);
@@ -16,14 +17,26 @@ if (!PSEUDO_LIVE) throw new Error('Mets ton pseudo TikTok dans le fichier .env (
 
 const file = creerFile();
 const coinsParPersonne = new Map(); // coins envoyés pendant ce live
+const soiree = creerSoiree();
 let enCours = null;
+let votes = null; // { pour, contre } : ouverts seulement pendant l'affichage d'un verdict
+let annonce = null; // bandeau « @x passe devant avec une Galaxie »
+let montrerHall = false;
 
 // ---------- Affichage OBS (page web + mises à jour en direct) ----------
 const page = readFileSync(new URL('./affichage.html', import.meta.url));
 const ecrans = new Set();
 function diffuser() {
-  const etat = JSON.stringify({ enCours, file: file.apercu(10), suspense: SUSPENSE_MS });
+  const etat = JSON.stringify({
+    enCours, file: file.apercu(10), suspense: SUSPENSE_MS, annonce, montrerHall, soiree: soiree.etat(),
+    votes: votes && { pour: votes.pour.size, contre: votes.contre.size },
+  });
   for (const res of ecrans) res.write(`data: ${etat}\n\n`);
+}
+// Les votes arrivent en rafale : on regroupe les mises à jour.
+let diffusionPrevue = null;
+function diffuserBientot() {
+  diffusionPrevue ??= setTimeout(() => { diffusionPrevue = null; diffuser(); }, 300);
 }
 http.createServer((req, res) => {
   if (req.url === '/events') {
@@ -62,14 +75,28 @@ function profilDe(pseudo) {
   return profils.get(pseudo);
 }
 
-// ---------- Voix (Windows) ----------
-function parler(texte) {
+// ---------- Voix (Windows), réglée selon l'étiquette ----------
+const VOIX = {
+  PNJ: { rate: 'slow', pitch: 'x-low' },        // robot monotone
+  random: { rate: 'medium', pitch: 'medium' },
+  floko: { rate: 'fast', pitch: 'x-high' },     // moqueuse
+  LTN: { rate: 'slow', pitch: 'low' },          // blasée
+  HTN: { rate: 'medium', pitch: 'medium' },
+  UHQ: { rate: 'medium', pitch: 'low' },
+  'True Adam': { rate: 'x-slow', pitch: 'x-low' }, // grave et lente
+};
+const xml = (s) => s.replace(/[<>&'"]/g, (c) => `&#${c.charCodeAt(0)};`);
+
+function parler(texte, etiquette) {
   if (process.platform !== 'win32') return Promise.resolve();
+  const v = VOIX[etiquette] ?? VOIX.random;
+  const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="fr-FR"><prosody rate="${v.rate}" pitch="${v.pitch}">${xml(texte)}</prosody></speak>`;
   return new Promise((ok) => {
     // Texte passé par variable d'environnement : pas d'injection possible dans la commande.
+    // Si la voix réglée échoue, on lit le texte normalement.
     const ps = spawn('powershell', ['-NoProfile', '-Command',
-      'Add-Type -AssemblyName System.Speech; (New-Object System.Speech.Synthesis.SpeechSynthesizer).Speak($env:TEXTE)'],
-      { env: { ...process.env, TEXTE: texte }, stdio: 'ignore' });
+      'Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; try { $s.SpeakSsml($env:SSML) } catch { $s.Speak($env:TEXTE) }'],
+      { env: { ...process.env, TEXTE: texte, SSML: ssml }, stdio: 'ignore' });
     ps.on('exit', ok);
     ps.on('error', ok);
   });
@@ -91,7 +118,17 @@ function personne(user) {
 const live = new TikTokLiveConnection(PSEUDO_LIVE, { processInitialData: false });
 
 live.on(WebcastEvent.CHAT, (data) => {
-  if (!data.comment?.trim().toLowerCase().startsWith('!note')) return;
+  const msg = data.comment?.trim() ?? '';
+  // Vote du chat sur le verdict affiché : 1 = d'accord, 2 = pas d'accord (un vote par personne, modifiable).
+  if (votes && (msg === '1' || msg === '2')) {
+    const id = personne(data.user)?.id;
+    if (!id) return;
+    votes.pour.delete(id);
+    votes.contre.delete(id);
+    (msg === '1' ? votes.pour : votes.contre).add(id);
+    return diffuserBientot();
+  }
+  if (!msg.toLowerCase().startsWith('!note')) return;
   const p = personne(data.user);
   if (!p) return;
   if (!data.userIdentity?.isFollowerOfAnchor) return console.log(`@${p.pseudo} ne te suit pas, ignoré`);
@@ -108,7 +145,17 @@ live.on(WebcastEvent.GIFT, (data) => {
   const coins = (data.gift?.diamondCount || 1) * (data.repeatCount || 1);
   coinsParPersonne.set(p.id, (coinsParPersonne.get(p.id) || 0) + coins);
   // Un cadeau fait entrer dans la file même sans !note ni abonnement : la personne a payé.
-  file.cadeau({ ...p, suit: Boolean(data.userIdentity?.isFollowerOfAnchor) }, coins);
+  const { avant, apres } = file.cadeau({ ...p, suit: Boolean(data.userIdentity?.isFollowerOfAnchor) }, coins);
+  const gagne = avant - apres;
+  if (gagne > 0) {
+    const cadeau = data.gift?.name ? `un(e) ${data.gift.name}` : 'un cadeau';
+    annonce = {
+      id: Date.now(),
+      texte: apres === 0
+        ? `@${p.pseudo} passe devant tout le monde avec ${cadeau} !`
+        : `@${p.pseudo} gagne ${gagne} place${gagne > 1 ? 's' : ''} avec ${cadeau} !`,
+    };
+  }
   profilDe(p.pseudo);
   diffuser();
 });
@@ -148,11 +195,24 @@ for (;;) {
     const [j] = await Promise.all([juger(complet), sleep(SUSPENSE_MS)]);
     if (!j) throw new Error("l'IA n'a pas voulu juger ce profil");
     enCours = { ...p, ...j };
+    votes = { pour: new Set(), contre: new Set() };
+    soiree.ajouter(p, j);
     diffuser();
-    await Promise.all([parler(`${p.nom} : ${j.etiquette}. ${j.verdict}`), sleep(AFFICHAGE_MS)]);
+    // La voix part après le son de révélation joué par l'affichage.
+    await Promise.all([sleep(1500).then(() => parler(`${p.nom} : ${j.etiquette}. ${j.verdict}`, j.etiquette)), sleep(AFFICHAGE_MS)]);
+    votes = null;
+    // Tous les 5 verdicts, on montre le classement de la soirée pendant 6 secondes.
+    if (soiree.etat().total % 5 === 0) {
+      montrerHall = true;
+      diffuser();
+      await sleep(6000);
+      montrerHall = false;
+    }
   } catch (e) {
     console.error(`Pas de jugement pour @${p.pseudo} :`, e.message);
-    enCours = null;
-    diffuser();
+    votes = null;
   }
+  // Personne après ? On revient à l'écran d'attente (classement de la soirée).
+  if (!file.apercu(1).length) enCours = null;
+  diffuser();
 }

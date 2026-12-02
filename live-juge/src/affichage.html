@@ -26,7 +26,7 @@
     color: var(--texte); font-family: "Segoe UI", system-ui, sans-serif;
     background: radial-gradient(circle at 50% 22%, var(--halo), transparent 65%), var(--fond);
     transition: --fond 0.8s, --halo 0.8s, --accent 0.8s;
-    display: flex; flex-direction: column; gap: 40px;
+    display: flex; flex-direction: column; gap: 44px;
   }
   /* ---------- Cadres : verre fumé + bordure lumineuse qui tourne + badge titre ---------- */
   @property --angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
@@ -48,11 +48,11 @@
     font-size: 30px; font-weight: 900; letter-spacing: 6px; box-shadow: 0 0 30px var(--accent);
   }
 
-  #juge { text-align: center; min-height: 820px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  #juge img { width: 320px; height: 320px; border-radius: 50%; object-fit: cover; border: 8px solid var(--accent); box-shadow: 0 0 60px var(--halo); }
+  #juge { flex-shrink: 0; text-align: center; min-height: 780px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #juge img { width: 260px; height: 260px; border-radius: 50%; object-fit: cover; border: 8px solid var(--accent); box-shadow: 0 0 60px var(--halo); }
   #juge .pseudo { font-size: 50px; font-weight: 700; margin-top: 24px; }
   #juge .etiquette { font-size: 140px; font-weight: 900; color: var(--accent); line-height: 1.1; margin: 16px 0 24px; text-shadow: 0 0 40px var(--halo); animation: pop 0.6s cubic-bezier(.2, 1.6, .4, 1); }
-  #juge .verdict { font-size: 44px; line-height: 1.3; }
+  #juge .verdict { font-size: 40px; line-height: 1.3; }
   #juge .attente { font-size: 56px; color: var(--doux); }
   @keyframes pop { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
@@ -172,24 +172,58 @@
     content: ''; position: absolute; left: 0; right: 0; height: 14px; border-radius: 7px;
     background: var(--accent); box-shadow: 0 0 30px var(--accent); animation: scan 1.2s ease-in-out infinite alternate;
   }
-  @keyframes scan { from { top: 0; } to { top: 306px; } }
+  @keyframes scan { from { top: 0; } to { top: 246px; } }
   #juge .barre { width: 70%; height: 16px; border-radius: 8px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
   #juge .barre div { height: 100%; width: 0; background: var(--accent); animation: charge var(--duree) linear forwards; }
   @keyframes charge { to { width: 100%; } }
   #juge .analyse-texte { font-size: 40px; color: var(--doux); margin-top: 20px; }
 
+  /* ---------- Vote du chat ---------- */
+  #vote { width: 90%; margin-top: 28px; }
+  #vote .consigne { font-size: 30px; color: var(--doux); margin-bottom: 10px; }
+  #vote .jauge { display: flex; height: 52px; border-radius: 26px; overflow: hidden; font-size: 28px; font-weight: 900; }
+  #vote .jauge div { display: flex; align-items: center; justify-content: center; transition: flex-grow 0.4s; min-width: 110px; white-space: nowrap; }
+  #vote .pour { background: #22c55e; }
+  #vote .contre { background: #ef4444; }
+
+  /* ---------- Hall of Fame (classement de la soirée) ---------- */
+  .hall { width: 100%; display: flex; flex-direction: column; gap: 18px; }
+  .hall li { font-size: 40px; padding: 14px 24px; }
+  .hall .etq { color: var(--c); font-weight: 900; text-shadow: 0 0 20px var(--c); }
+  #juge .hall img.pdp { width: 84px; height: 84px; border: 4px solid var(--c); box-shadow: 0 0 20px var(--c); }
+  #juge .hall .rang img { width: 60px; height: 60px; border: none; box-shadow: none; border-radius: 0; background: none; }
+  .hall .nom { text-align: left; }
+  .hall-vide { font-size: 44px; color: var(--doux); margin-top: 30px; }
+
+  /* ---------- Compteur de la soirée ---------- */
+  #compteur { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; font-size: 28px; font-weight: 700; margin: -20px 0; }
+  #compteur span { padding: 6px 18px; border-radius: 999px; background: rgba(0, 0, 0, 0.45); border: 2px solid var(--c, rgba(255, 255, 255, 0.2)); color: var(--c, #fff); }
+
+  /* ---------- Bandeau cadeau ---------- */
+  #bandeau {
+    position: fixed; z-index: 3; left: 40px; right: 40px; top: 1380px; padding: 26px 30px; border-radius: 26px;
+    background: linear-gradient(90deg, #ffb703, #fb5607, #ff006e); color: #fff; font-size: 40px; font-weight: 900; text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 40px #ff006e; transform: scaleX(0); opacity: 0;
+  }
+  #bandeau.actif { animation: bandeau 4.5s cubic-bezier(.2, 1.3, .4, 1) forwards; }
+  @keyframes bandeau {
+    0% { transform: scaleX(0) rotate(-3deg); opacity: 0; }
+    10%, 85% { transform: scaleX(1) rotate(-2deg); opacity: 1; }
+    100% { transform: scaleX(1) translateY(-40px) rotate(-2deg); opacity: 0; }
+  }
+
   /* La file occupe tout le bas de l'écran : 10 places, même vides. */
   body > section:last-of-type { flex: 1; display: flex; flex-direction: column; }
   ol { list-style: none; padding: 0; display: flex; flex-direction: column; justify-content: space-between; flex: 1; }
   li {
-    display: flex; align-items: center; gap: 24px; font-size: 38px; padding: 10px 22px; border-radius: 22px;
+    display: flex; align-items: center; gap: 22px; font-size: 34px; padding: 6px 20px; border-radius: 20px;
     background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.06);
   }
   li:first-child:not(.vide) { background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: var(--accent); box-shadow: 0 0 30px color-mix(in srgb, var(--accent) 35%, transparent); }
   li.vide { opacity: 0.25; background: none; border-style: dashed; }
   li .rang { width: 60px; color: var(--doux); font-weight: 700; text-align: center; }
-  li .rang img { width: 60px; height: 60px; border-radius: 0; background: none; object-fit: contain; }
-  li img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; background: rgba(255, 255, 255, 0.1); }
+  li .rang img { width: 50px; height: 50px; border-radius: 0; background: none; object-fit: contain; }
+  li img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: rgba(255, 255, 255, 0.1); }
   li .nom { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   li .coins { color: var(--or); font-weight: 700; }
 </style>
@@ -197,10 +231,12 @@
 <body>
   <div id="decor"></div>
   <section id="juge" class="carte" data-titre="VERDICT"><div class="attente">Tape !note dans le chat</div></section>
+  <div id="compteur"></div>
   <section class="carte" data-titre="FILE D'ATTENTE">
     <ol id="file"></ol>
   </section>
   <div id="effet"></div>
+  <div id="bandeau"></div>
 <script>
   const echap = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const nomTransition = (id) => 'u' + String(id).replace(/[^a-zA-Z0-9_-]/g, '_');
@@ -240,12 +276,54 @@
   }
   decor('');
 
+  // ---------- Sons, fabriqués par le navigateur (pas de fichier audio) ----------
+  // Dans OBS, coche « Contrôler l'audio via OBS » sur la source navigateur pour les entendre.
+  let audio = null;
+  function son(nom) {
+    try { audio ??= new AudioContext(); } catch { return; }
+    const t0 = audio.currentTime;
+    const note = (freq, debut, duree, type = 'sine', vol = 0.2, freqFin) => {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t0 + debut);
+      if (freqFin) o.frequency.exponentialRampToValueAtTime(freqFin, t0 + debut + duree);
+      g.gain.setValueAtTime(0.0001, t0 + debut);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + debut + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + debut + duree);
+      o.connect(g).connect(audio.destination);
+      o.start(t0 + debut);
+      o.stop(t0 + debut + duree + 0.05);
+    };
+    const bruit = (debut, duree, vol = 0.3, freq = 1000) => {
+      const buf = audio.createBuffer(1, audio.sampleRate * duree, audio.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+      const s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+      s.buffer = buf; f.type = 'bandpass'; f.frequency.value = freq; g.gain.value = vol;
+      s.connect(f).connect(g).connect(audio.destination);
+      s.start(t0 + debut);
+    };
+    ({
+      PNJ: () => { bruit(0, 0.6, 0.4, 3000); note(220, 0.1, 0.7, 'square', 0.12, 40); },                 // grésillement + extinction
+      random: () => [0, 0.11, 0.2, 0.27, 0.32, 0.36].forEach((d) => bruit(d, 0.05, 0.6, 2500)),          // dé qui roule
+      floko: () => { note(330, 0, 0.18, 'sawtooth', 0.2); note(262, 0.2, 0.18, 'sawtooth', 0.2);        // klaxon de clown…
+                     note(294, 0.5, 0.3, 'sawtooth', 0.15); note(277, 0.8, 0.3, 'sawtooth', 0.15); note(262, 1.1, 0.9, 'sawtooth', 0.15, 200); }, // …et trombone triste
+      LTN: () => note(400, 0, 1.3, 'triangle', 0.2, 110),                                                  // ballon qui se dégonfle
+      HTN: () => { bruit(0, 1.2, 0.5, 500); note(150, 0, 1, 'sawtooth', 0.08, 600); },                    // souffle de flamme
+      UHQ: () => [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, i * 0.08, 0.3, 'square', 0.12)),   // level up
+      'True Adam': () => { [262, 330, 392, 523].forEach((f) => note(f, 0, 2.5, 'sine', 0.1));            // chœur…
+                           [1047, 1319, 1568, 2093].forEach((f, i) => note(f, 0.3 + i * 0.12, 0.8, 'sine', 0.06)); }, // …et scintillement
+      cadeau: () => { note(988, 0, 0.12, 'square', 0.15); note(1319, 0.1, 0.5, 'square', 0.15); },        // pièce
+    })[nom]?.();
+  }
+
   // Grand objet 3D qui fait l'animation de révélation de chaque étiquette.
   const HEROS = { PNJ: '1f916', random: '1f3b2', floko: '1f921', LTN: '1f40c', HTN: '1f525', UHQ: '1f3ae', 'True Adam': '1f3c6' };
   let finEffet = null;
 
   function revelation(etiquette) {
     if (!HEROS[etiquette]) return;
+    son(etiquette);
     const hasard = (min, max) => min + Math.random() * (max - min);
     const r = document.querySelector('#juge .scan').getBoundingClientRect();
     const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
@@ -267,40 +345,86 @@
     finEffet = setTimeout(() => { effet.innerHTML = ''; }, 3500);
   }
 
-  function afficher({ enCours, file, suspense = 5000 }) {
-    // On ne redessine le jugement que s'il change, sinon l'animation repartirait à chaque mouvement de la file.
-    const cle = JSON.stringify(enCours);
+  const COULEURS = { PNJ: '#9e9e9e', random: '#8a93a6', floko: '#ff9f1c', LTN: '#2ec4b6', HTN: '#b388ff', UHQ: '#8e96ff', 'True Adam': '#ffd166' };
+  const medaille = (i) => (i < 3 ? `<img src="decor/${['1f947', '1f948', '1f949'][i]}.webp" alt="${i + 1}">` : i + 1);
+  let derniereAnnonce; // undefined au chargement : on ne rejoue pas un ancien bandeau
+
+  function hallHtml(hall) {
+    if (!hall.length) return '<div class="attente">Tape !note dans le chat</div>';
+    return `<ol class="hall">${hall.map((m, i) => `
+        <li style="--c:${COULEURS[m.etiquette]}">
+          <span class="rang">${medaille(i)}</span>
+          <img class="pdp" src="${echap(m.avatar)}" alt="">
+          <span class="nom">@${echap(m.pseudo)}</span>
+          <span class="etq">${echap(m.etiquette)}</span>
+        </li>`).join('')}</ol>
+      <div class="hall-vide">Tape !note pour entrer au classement</div>`;
+  }
+
+  function majVote(votes) {
+    const el = document.getElementById('vote');
+    if (!el || !votes) return;
+    const total = votes.pour + votes.contre;
+    const pct = total ? Math.round((votes.pour * 100) / total) : 50;
+    const [pour, contre] = el.querySelectorAll('.jauge div');
+    pour.style.flexGrow = pct;
+    contre.style.flexGrow = 100 - pct;
+    pour.textContent = total ? `👍 ${pct}%` : '👍 1';
+    contre.textContent = total ? `👎 ${100 - pct}%` : '👎 2';
+  }
+
+  function afficher({ enCours, file, suspense = 5000, votes, soiree, annonce, montrerHall }) {
+    const hall = montrerHall || !enCours;
+    // On ne redessine la grande carte que si elle change, sinon les animations repartiraient à chaque vote ou mouvement de la file.
+    const cle = JSON.stringify([hall, hall ? soiree.hall : enCours]);
     if (cle !== dernierJuge) {
       dernierJuge = cle;
-      const analyse = enCours?.etiquette === '…';
-      document.body.dataset.etiquette = enCours?.etiquette ?? '';
-      decor(enCours?.etiquette);
+      const analyse = !hall && enCours.etiquette === '…';
+      const etiquette = hall ? '' : enCours.etiquette;
+      document.body.dataset.etiquette = etiquette;
+      decor(etiquette);
       clearInterval(roulette);
       const juge = document.getElementById('juge');
       juge.className = 'carte' + (analyse ? ' analyse' : '');
-      juge.dataset.titre = analyse ? 'ANALYSE EN COURS' : 'VERDICT';
-      juge.innerHTML = enCours
-        ? `<div class="scan"><img src="${echap(enCours.avatar)}" alt="">${enCours.etiquette === 'True Adam' ? '<img class="couronne" src="decor/1f451.webp" alt="">' : ''}</div>
+      juge.dataset.titre = hall ? 'HALL OF FAME' : analyse ? 'ANALYSE EN COURS' : 'VERDICT';
+      juge.innerHTML = hall
+        ? hallHtml(soiree.hall)
+        : `<div class="scan"><img src="${echap(enCours.avatar)}" alt="">${etiquette === 'True Adam' ? '<img class="couronne" src="decor/1f451.webp" alt="">' : ''}</div>
            <div class="pseudo">@${echap(enCours.pseudo)}</div>
-           <div class="etiquette">${echap(enCours.etiquette)}</div>
+           <div class="etiquette">${echap(etiquette)}</div>
            ${analyse
              ? `<div class="barre" style="--duree:${suspense / 1000}s"><div></div></div><div class="analyse-texte">Analyse du profil…</div>`
-             : `<div class="verdict">${echap(enCours.verdict)}</div>`}`
-        : '<div class="attente">Tape !note dans le chat</div>';
+             : `<div class="verdict">${echap(enCours.verdict)}</div>
+                <div id="vote"><div class="consigne">T'es d'accord ? Tape 1 = oui, 2 = non</div>
+                  <div class="jauge"><div class="pour"></div><div class="contre"></div></div></div>`}`;
       if (analyse) {
         let i = 0;
         const el = juge.querySelector('.etiquette');
         roulette = setInterval(() => { el.textContent = ETIQUETTES[i++ % ETIQUETTES.length]; }, 110);
-      } else if (enCours) {
-        revelation(enCours.etiquette);
+      } else if (!hall) {
+        revelation(etiquette);
       }
     }
+    majVote(votes);
+
+    document.getElementById('compteur').innerHTML = `<span>${soiree.total} profil${soiree.total > 1 ? 's' : ''} jugé${soiree.total > 1 ? 's' : ''}</span>`
+      + [...ETIQUETTES].reverse().filter((e) => soiree.par[e]).map((e) => `<span style="--c:${COULEURS[e]}">${soiree.par[e]} ${e}</span>`).join('');
+
+    if (annonce && derniereAnnonce !== undefined && annonce.id !== derniereAnnonce) {
+      const b = document.getElementById('bandeau');
+      b.textContent = '🎁 ' + annonce.texte;
+      b.classList.remove('actif');
+      void b.offsetWidth; // relance l'animation
+      b.classList.add('actif');
+      son('cadeau');
+    }
+    derniereAnnonce = annonce?.id ?? null;
 
     document.getElementById('file').innerHTML = Array.from({ length: 10 }, (_, i) => {
       const p = file[i];
       return p
         ? `<li style="view-transition-name:${nomTransition(p.id)}">
-             <span class="rang">${i < 3 ? `<img src="decor/${['1f947', '1f948', '1f949'][i]}.webp" alt="${i + 1}">` : i + 1}</span>
+             <span class="rang">${medaille(i)}</span>
              <img src="${echap(p.avatar)}" alt="">
              <span class="nom">@${echap(p.pseudo)}</span>
              ${p.coins ? `<span class="coins">🎁 ${p.coins}</span>` : ''}

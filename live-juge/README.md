@@ -5,6 +5,10 @@ Pendant ton live TikTok, les spectateurs tapent `!note`. L'IA juge leur profil T
 - Il faut **te suivre** pour que `!note` marche.
 - **Cadeau = on monte dans la file** : 1 coin = 1 place (une rose monte d'une place, une galaxie passe en tête). Un cadeau fait entrer dans la file même sans `!note`.
 - On peut repasser plusieurs fois par live.
+- Pendant chaque verdict, le chat vote : `1` = d'accord, `2` = pas d'accord (jauge à l'écran).
+- Un cadeau qui fait gagner des places affiche un bandeau (« @x passe devant tout le monde avec une Galaxy ! »).
+- Le **Hall of Fame** de la soirée (5 meilleurs profils) s'affiche quand la file est vide et tous les 5 verdicts. Un compteur montre combien de profils ont été jugés, par étiquette.
+- Chaque étiquette a son son (joué par l'affichage) et sa voix (plus grave, plus aiguë, plus lente…).
 
 ## Installation (Windows, une seule fois)
 
@@ -22,7 +26,7 @@ Pendant ton live TikTok, les spectateurs tapent `!note`. L'IA juge leur profil T
 
 1. Lance ton live.
 2. Dans le terminal : `npm start`
-3. Dans OBS : **Sources → + → Navigateur**, URL `http://localhost:3000`, largeur `1080`, hauteur `1920`. Coche « Contrôler l'audio via OBS » si tu veux.
+3. Dans OBS : **Sources → + → Navigateur**, URL `http://localhost:3000`, largeur `1080`, hauteur `1920`. Coche **« Contrôler l'audio via OBS »** : c'est ce qui fait entendre les sons des étiquettes dans le live.
 4. La voix sort par les haut-parleurs du PC : capture le son du bureau dans OBS.
 
 Avant chaque verdict, il y a un temps de suspense (5 secondes par défaut, réglable avec `SUSPENSE_MS` dans `.env`).

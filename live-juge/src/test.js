@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { creerFile } from './file.js';
 import { extraireProfil } from './profil.js';
 import { indices } from './juge.js';
+import { creerSoiree } from './soiree.js';
 
 const ids = (f) => f.apercu().map((p) => p.id);
 
@@ -12,10 +13,10 @@ test('file : ajout sans doublon, cadeaux qui font monter', () => {
   f.ajouter({ id: 'a' });
   assert.deepEqual(ids(f), ['a', 'b', 'c', 'd']);
 
-  f.cadeau({ id: 'd' }, 1); // rose : +1 place
+  assert.deepEqual(f.cadeau({ id: 'd' }, 1), { avant: 3, apres: 2 }); // rose : +1 place
   assert.deepEqual(ids(f), ['a', 'b', 'd', 'c']);
 
-  f.cadeau({ id: 'c' }, 1000); // galaxie : en tête
+  assert.deepEqual(f.cadeau({ id: 'c' }, 1000), { avant: 3, apres: 0 }); // galaxie : en tête
   assert.deepEqual(ids(f), ['c', 'a', 'b', 'd']);
   assert.equal(f.apercu()[0].coins, 1000);
 
@@ -35,6 +36,19 @@ test('profil : lecture du JSON de la page TikTok', () => {
     bio: 'No pain no gain', avatar: 'https://x/a.jpg', abonnes: 12000, abonnements: 40, likes: 90000, videos: 3,
   });
   assert.equal(extraireProfil('<html>bloqué</html>'), null);
+});
+
+test('soirée : compteur et Hall of Fame', () => {
+  const s = creerSoiree();
+  s.ajouter({ pseudo: 'a' }, { etiquette: 'floko' });
+  s.ajouter({ pseudo: 'b' }, { etiquette: 'UHQ' });
+  s.ajouter({ pseudo: 'c' }, { etiquette: 'UHQ' });
+  s.ajouter({ pseudo: 'a' }, { etiquette: 'True Adam' }); // a repasse et fait mieux
+  s.ajouter({ pseudo: 'b' }, { etiquette: 'PNJ' }); // b repasse et fait pire : on garde UHQ
+  const e = s.etat();
+  assert.equal(e.total, 5);
+  assert.equal(e.par.UHQ, 2);
+  assert.deepEqual(e.hall.map((m) => `${m.pseudo}:${m.etiquette}`), ['a:True Adam', 'c:UHQ', 'b:UHQ']);
 });
 
 test('indices : prénom + département et xxx', () => {
