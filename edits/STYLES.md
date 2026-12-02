@@ -17,6 +17,7 @@ Seules des descriptions sont stockées ici, jamais les vidéos des autres créat
 - ✅ **L'intro « photos empilées sur fond gris »** (v6) : très appréciée. Photos **grandes**, peu de vide autour.
 - ✅ Après le drop, garder ce même langage (grandes photos qui arrivent l'une sur l'autre) : on comprend ce qui se passe.
 - ❌ Les couleurs inversées / négatifs / dessin au trait blanc sur noir.
+- ❌ Les balayages de couleur / faisceaux de lumière avec petites animations.
 - ❌ Trop de chaos en même temps : glitchs + stroboscope + négatifs + vibrations = « le bordel ».
 - ❌ Un texte qui tourne trop au point qu'on ne le lit plus.
 - ❌ Les vibrations seules : préférer une caméra 3D qui pivote doucement.
@@ -118,6 +119,22 @@ Chiffres mesurés : coupes détectées automatiquement (changement de plan), ima
 | retirés | `lignes` (contours blancs sur noir), `duotone` rose, `miroir`, négatifs, stroboscope | n'ont pas plu |
 
 ---
+
+## Edit « biographie » (copie de la réf. 3) — `monter_biographie.py`
+
+L'utilisateur adore ce style : biographie, petits textes qui apparaissent, liste de points forts à gauche.
+Son de la réf. 3 dans `edits/medias/biographie.mp3`. Mêmes instants de coupe que l'original (16,45 s) :
+
+| Temps | Plan |
+|---|---|
+| 0 → 2,93 s | 7 images, citation serif italique étroite au centre : « Everyone in her way » puis « Is her enemy! » (à 2,0 s) |
+| 2,93 → 5,1 s | nuage de mots (sword, pride, rage, fighter, heart…) + « There’s nowhere left to run » |
+| 5,1 → 6,0 s | nuage en petit au-dessus d'Eris de dos + « Run away...? » |
+| 6,0 / 6,27 / 6,47 s | inserts très courts : fiche DUALITY, page « Loyalty », dictionnaire « devotion » surligné rose |
+| 6,93 → 16,2 s | 25 images, liste de 75 points forts qui défile à gauche |
+| 16,2 s → fin | carton noir « Wild ≠ heartless » |
+
+Pas de faisceaux, d'étincelles ni de balayages de couleur (« le swipe de couleurs, pas fan »).
 
 ## Recette actuelle (edit Eris v9, 33 s, musique de la réf. 7)
 
