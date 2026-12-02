@@ -1,6 +1,6 @@
 import http from 'node:http';
 import path from 'node:path';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { TikTokLiveConnection, WebcastEvent, ControlEvent } from 'tiktok-live-connector';
@@ -45,13 +45,28 @@ http.createServer((req, res) => {
     req.on('close', () => ecrans.delete(res));
     return diffuser();
   }
-  if (req.url.startsWith('/decor/')) {
-    // basename : impossible de sortir du dossier decor avec ../
-    const nom = path.basename(decodeURIComponent(req.url.slice(7)));
-    const type = { '.webp': 'image/webp', '.png': 'image/png', '.gif': 'image/gif', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' }[path.extname(nom)];
+  if (req.url === '/edit/liste') {
+    // Les images et le son de l'edit, déposés par toi dans src/edit/.
+    let fichiers = [];
+    try { fichiers = readdirSync(new URL('./edit/', import.meta.url)).sort(); } catch {}
+    const ext = (f) => path.extname(f).toLowerCase();
+    res.writeHead(200, { 'content-type': 'application/json' });
+    return res.end(JSON.stringify({
+      images: fichiers.filter((f) => ['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(ext(f))),
+      son: fichiers.find((f) => ['.mp3', '.ogg', '.wav', '.m4a'].includes(ext(f))) ?? null,
+    }));
+  }
+  const dossier = ['decor', 'edit'].find((d) => req.url.startsWith(`/${d}/`));
+  if (dossier) {
+    // basename : impossible de sortir du dossier avec ../
+    const nom = path.basename(decodeURIComponent(req.url.slice(dossier.length + 2)));
+    const type = {
+      '.webp': 'image/webp', '.png': 'image/png', '.gif': 'image/gif', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml',
+      '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4',
+    }[path.extname(nom).toLowerCase()];
     try {
       if (!type) throw new Error();
-      const img = readFileSync(new URL(`./decor/${nom}`, import.meta.url));
+      const img = readFileSync(new URL(`./${dossier}/${nom}`, import.meta.url));
       res.writeHead(200, { 'content-type': type });
       return res.end(img);
     } catch {
