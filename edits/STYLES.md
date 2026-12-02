@@ -13,11 +13,15 @@ Seules des descriptions sont stockées ici, jamais les vidéos des autres créat
 - ✅ Les couleurs : étalonnage ciné teal & orange, bloom, braises orange, rouges qui ressortent.
 - ✅ Une vraie progression : calme → tension → explosion → variations → frénésie → fin.
 - ✅ Un effet **différent à chaque coupe** après le drop (sinon « ça fait plat »).
-- ✅ Du texte 3D extrudé et légèrement incliné, **lisible** (lettres qui arrivent une par une).
+- ✅ Du texte 3D extrudé et légèrement incliné, **lisible**, qui **arrive en un bloc, fait un tour et repart** (pas lettre par lettre).
+- ✅ **L'intro « photos empilées sur fond gris »** (v6) : très appréciée. Photos **grandes**, peu de vide autour.
+- ✅ Après le drop, garder ce même langage (grandes photos qui arrivent l'une sur l'autre) : on comprend ce qui se passe.
 - ❌ Les couleurs inversées / négatifs / dessin au trait blanc sur noir.
 - ❌ Trop de chaos en même temps : glitchs + stroboscope + négatifs + vibrations = « le bordel ».
 - ❌ Un texte qui tourne trop au point qu'on ne le lit plus.
 - ❌ Les vibrations seules : préférer une caméra 3D qui pivote doucement.
+- ❌ Après le drop, enchaîner trop d'effets différents (traînées, étirements, surimpressions…) : « on comprend pas ».
+- ❌ Trop d'espace gris/blanc autour des photos.
 
 ---
 
@@ -77,7 +81,9 @@ Chiffres mesurés : coupes détectées automatiquement (changement de plan), ima
 | Effet (nom dans le code) | Ce que ça fait | Inspiré de |
 |---|---|---|
 | `pile` | photos à bord blanc qui s'empilent sur fond gris | réf. 8 |
-| `titre3d` | lettres 3D extrudées (face chrome, profondeur rouge) qui arrivent une par une | réf. 8 + demande |
+| `carte` (`rafale`) | grande photo qui arrive d'un côté par-dessus les précédentes, fond = photo floutée | réf. 8, demande |
+| `plein` | image plein écran pour respirer entre deux séries de photos | — |
+| `titre3d` | « ERIS » 3D extrudé (face chrome, profondeur rouge) : arrive du fond, fait un tour, fonce vers la caméra | demande |
 | `impact` | flou radial + **rayons dorés** + flash | réf. 4, réf. 1 |
 | `rayons` | rayons de lumière dorée plus discrets | réf. 4 |
 | `trainee` / `traineev` | traînée de mouvement horizontale / verticale | réf. 7 |
@@ -98,17 +104,19 @@ Chiffres mesurés : coupes détectées automatiquement (changement de plan), ima
 
 ---
 
-## Recette actuelle (edit Eris v6, 11,6 s, son « LARP »)
+## Recette actuelle (edit Eris v7, 11,6 s, son « LARP »)
 
 | Moment | Rythme | Effets |
 |---|---|---|
-| 0 → 2,23 s intro | 1 photo par battement | `pile` sur fond gris, calme |
-| 2,23 → 3,67 s montée | battements de cœur | travelling du corps au visage, fond sombre, **ERIS 3D lettre par lettre** sur chaque battement de cœur, montée au blanc |
-| 3,67 s drop | | les lettres foncent vers la caméra, `impact` (rayons dorés) |
-| 3,67 → 7,11 s drop | 2 coupes / battement | `trainee`, `surimpression`, `rouge`, `etirement`, `zoomflou`, `rayons`… un effet différent à chaque coupe |
-| 7,11 → 9,43 s rampe | 1 coupe / battement | `volet`, `traverse`, `triptyque`, `tourbillon` |
-| 9,43 → 10,94 s climax | 2 coupes / battement | `nuit` (rare et fort), `trainee`, `cercle`, `grille` |
+| 0 → 2,23 s intro | 1 photo par battement | `pile` : grandes photos empilées sur fond gris |
+| 2,23 → 3,67 s montée | battements de cœur | travelling du corps au visage, fond sombre, **ERIS 3D arrive du fond, fait un tour**, montée au blanc |
+| 3,67 s drop | | ERIS fonce vers la caméra, `impact` (rayons dorés) |
+| 3,67 → 7,11 s drop | 1 coupe / battement | `carte` en séries de 3, une `plein` et un `volet` pour respirer |
+| 7,11 → 9,43 s rampe | 1 coupe / battement | idem |
+| 9,43 → 10,94 s climax | 2 coupes / battement | `carte` plus rapides, un seul `nuit` |
 | 10,94 s → fin | | dernier portrait, `mots_finaux` ERIS / BOREAS / GREYRAT, fondu |
+
+Les autres effets de la palette restent disponibles dans le code mais ne sont plus utilisés.
 
 Pour un autre son : `python3 edits/monter_edit.py --battements edits/medias/son.mp3`, recopier la liste dans `BEATS`,
 puis placer `MONTEE`, `DROP`, `RAMPE`, `CLIMAX`, `OUTRO` sur les bons battements.

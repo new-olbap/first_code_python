@@ -49,7 +49,7 @@ BEATS = [0.46, 0.79, 1.11, 1.35, 1.58, 2.00, 2.23, 3.67, 3.99, 4.30, 4.55, 4.95,
 MONTEE, DROP, RAMPE, CLIMAX, OUTRO = 2.23, 3.67, 7.11, 9.43, 10.94
 COUPES = [0.0] + BEATS
 for a, b in zip(BEATS, BEATS[1:]):
-    n = 2 if (DROP <= a and b <= RAMPE) or (CLIMAX <= a and b <= OUTRO) else 1  # drop et climax en double tempo
+    n = 2 if CLIMAX <= a and b <= OUTRO else 1  # climax en double tempo
     COUPES += [a + (b - a) * j / n for j in range(1, n)]
 COUPES.sort()
 
@@ -80,11 +80,10 @@ for c in COUPES:
     transitions.append(random.choice(['zoom', 'whip', 'glitch', 'zoom', 'whipv', 'rouge']))
 apres_drop = [c for c in COUPES if c >= DROP]
 apres_rampe = [c for c in COUPES if c >= RAMPE]
-SEQUENCES = {
-    'drop': ['impact', 'trainee', 'surimpression', 'rouge', 'traineev', 'etirement', 'zoomflou', 'rayons', 'trainee', 'surimpression', 'rouge',
-             'tourbillon', 'etirement', 'traineev', 'zoomflou', 'surimpression', 'rouge', 'trainee', 'etirement', 'rayons', 'traineev', 'zoomflou'],
-    'rampe': ['volet', 'traverse', 'triptyque', 'volet', 'tourbillon', 'surimpression', 'traverse'],
-    'climax': ['nuit', 'trainee', 'cercle', 'nuit', 'etirement', 'traineev', 'nuit', 'grille', 'trainee', 'cercle'],
+SEQUENCES = {  # « carte » = une grande photo qui arrive par-dessus ; « plein » = une image en plein écran pour respirer
+    'drop': ['impact', 'carte', 'carte', 'carte', 'plein', 'carte', 'carte', 'carte', 'volet', 'carte', 'carte'],
+    'rampe': ['plein', 'carte', 'carte', 'carte', 'volet', 'carte', 'carte'],
+    'climax': ['plein', 'carte', 'carte', 'carte', 'carte', 'nuit', 'carte', 'carte', 'carte', 'carte'],
 }
 EFFET = {}
 for _ph, _seq in SEQUENCES.items():
@@ -146,16 +145,7 @@ def masque_titre(texte, taille, espacement):
 
 MASQUE_3D = masque_titre('ERIS', 250, 28)
 W3, H3 = MASQUE_3D.size
-_f = ImageFont.truetype(POLICE, 250)
-LETTRES, _x = [], -(sum(_f.getlength(c) for c in 'ERIS') + 28 * 3) / 2
-for _c in 'ERIS':
-    _l = _f.getlength(_c)
-    _m = Image.new('L', (int(_l) + 40, H3), 0)
-    ImageDraw.Draw(_m).text((20, H3 / 2), _c, font=_f, fill=255, anchor='lm')
-    LETTRES.append((_m, _x + _l / 2))  # masque, centre de la lettre dans le mot
-    _x += _l + 28
-ENTREES = [2.23, 2.59, 2.95, 3.31]  # une lettre par battement de cœur de la montée
-SORTIE_T = 3.62  # au drop, les lettres foncent vers la caméra
+SORTIE_T = 3.62  # au drop, le mot fonce vers la caméra
 # Face avant : dégradé chrome, du blanc vers le rouge.
 _arrets = [(0, (255, 255, 255)), (.42, (255, 222, 200)), (.52, (255, 120, 90)), (1, (190, 15, 25))]
 _v = np.linspace(0, 1, H3)
@@ -273,43 +263,43 @@ def point(X, Y, Z, bascule, ox, ay, ax, D, F, cx, cy):
 
 
 def titre3d(img, t, cx, cy):
-    """« ERIS » en 3D : chaque lettre bascule en place sur un battement, le mot reste incliné et lisible, puis repart."""
-    F, D, PROF, N = 1600, 1400, 70, 14
-    ay = math.radians(-16 + 5 * math.sin((t - MONTEE) * 1.4))
+    """« ERIS » en 3D, en un seul bloc : arrive du fond en pivotant, fait un tour sur lui-même, puis fonce vers la caméra au drop."""
+    F, PROF, N = 1600, 70, 14
+    e = min(1, (t - MONTEE) / .35)
+    D = 6000 - 4600 * ease_out_back(e)
+    alpha = min(1, (t - MONTEE) / .1)
+    s = min(1, max(0, (t - 2.8) / .55))
+    tour = 360 * s * s * (3 - 2 * s)  # un tour complet, qui accélère puis ralentit
+    ay = math.radians(-100 + 84 * e + tour + 4 * math.sin((t - MONTEE) * 1.4))
     ax = math.radians(9 + 2 * math.sin((t - MONTEE) * 1.1))
-    calques = []
-    for j, ((masque, ox), t0) in enumerate(zip(LETTRES, ENTREES)):
-        if t < t0: continue
-        e = min(1, (t - t0) / .24)
-        bascule = math.radians(-100 * (1 - ease_out_back(e)))  # arrive en basculant vers l'avant
-        alpha = min(1, (t - t0) / .06)
-        dl = D
-        if t > SORTIE_T:  # sortie : les lettres foncent vers la caméra et éclatent dans le flash du drop
-            q = min(1, (t - SORTIE_T) / .2)
-            dl, alpha = D * (1 - .78 * q * q), 1 - q
-        if alpha > 0: calques.append((masque, ox, bascule, alpha, dl))
-    if not calques: return img
-    for masque, ox, bascule, alpha, D in calques:
-        w, h = masque.size
-        rect = [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]
-        src = [(0, 0), (w, 0), (w, h), (0, h)]
-        c_face = coeffs([point(X, Y, 0, bascule, ox, ay, ax, D, F, cx, cy) for X, Y in rect], src)
-        for k in range(N, 0, -1):
-            c = coeffs([point(X, Y, PROF * k / N, bascule, ox, ay, ax, D, F, cx, cy) for X, Y in rect], src)
-            a = np.asarray(masque.transform((T, T), Image.PERSPECTIVE, c, Image.BILINEAR), np.float32)[..., None] / 255 * alpha
-            f = 1 - k / N
-            couleur = np.array([255, 150, 110]) if k == 1 else np.array([55, 4, 8]) * (1 - f) + np.array([150, 18, 26]) * f
-            img = img * (1 - a) + couleur.astype(np.float32) * a
-        x0 = int(ox + W3 / 2 - w / 2)  # même dégradé chrome que le mot entier, reflet qui glisse une fois toutes les lettres posées
-        face = FACE[:, max(0, x0):max(0, x0) + w]
-        if face.shape[1] < w: face = np.pad(face, ((0, 0), (0, w - face.shape[1]), (0, 0)), mode='edge')
-        xs = np.arange(w)[None, :] + x0 + np.arange(h)[:, None] * .6
-        reflet = np.exp(-((xs - (-300 + (W3 + 900) * min(1, max(0, (t - 3.3) / .3)))) / 45) ** 2)[..., None]
-        rgba = np.dstack([np.clip(face + reflet * 255, 0, 255), np.asarray(masque, np.float32)]).astype(np.uint8)
-        fa = np.asarray(Image.fromarray(rgba, 'RGBA').transform((T, T), Image.PERSPECTIVE, c_face, Image.BILINEAR), np.float32)
-        a = fa[..., 3:] / 255 * alpha
-        img = img * (1 - a) + fa[..., :3] * a
-    return img
+    if t > SORTIE_T:
+        q = min(1, (t - SORTIE_T) / .2)
+        D, alpha = D * (1 - .78 * q * q), 1 - q
+    if alpha <= 0: return img
+    rect = [(-W3 / 2, -H3 / 2), (W3 / 2, -H3 / 2), (W3 / 2, H3 / 2), (-W3 / 2, H3 / 2)]
+    src = [(0, 0), (W3, 0), (W3, H3), (0, H3)]
+    de_face = math.cos(ay) > 0
+    # Du plus loin au plus proche : quand le mot est de dos, l'ordre des couches s'inverse et la face chrome est cachée.
+    for k in (range(N, 0, -1) if de_face else range(1, N + 1)):
+        try:
+            c = coeffs([point(X, Y, PROF * k / N, 0, 0, ay, ax, D, F, cx, cy) for X, Y in rect], src)
+        except np.linalg.LinAlgError:  # mot vu exactement de profil
+            continue
+        a = np.asarray(MASQUE_3D.transform((T, T), Image.PERSPECTIVE, c, Image.BILINEAR), np.float32)[..., None] / 255 * alpha
+        f = 1 - k / N
+        couleur = np.array([255, 150, 110]) if k == 1 else np.array([55, 4, 8]) * (1 - f) + np.array([150, 18, 26]) * f
+        img = img * (1 - a) + couleur.astype(np.float32) * a
+    if not de_face: return img
+    try:
+        c_face = coeffs([point(X, Y, 0, 0, 0, ay, ax, D, F, cx, cy) for X, Y in rect], src)
+    except np.linalg.LinAlgError:
+        return img
+    xs = np.arange(W3)[None, :] + np.arange(H3)[:, None] * .6
+    reflet = np.exp(-((xs - (-300 + (W3 + 900) * min(1, max(0, (t - 3.3) / .3)))) / 45) ** 2)[..., None]
+    rgba = np.dstack([np.clip(FACE + reflet * 255, 0, 255), np.asarray(MASQUE_3D, np.float32)]).astype(np.uint8)
+    fa = np.asarray(Image.fromarray(rgba, 'RGBA').transform((T, T), Image.PERSPECTIVE, c_face, Image.BILINEAR), np.float32)
+    a = fa[..., 3:] / 255 * alpha
+    return img * (1 - a) + fa[..., :3] * a
 
 
 def flou_zoom(img, force):
@@ -416,10 +406,9 @@ def rayons(img, force, t, cx=540, cy=430):
 CARTES = {}
 
 
-def carte(i):
+def carte(i, c=880):
     """Photo avec bord blanc et ombre, prête à être empilée."""
-    if i not in CARTES:
-        c = 640
+    if (i, c) not in CARTES:
         ph = Image.fromarray(np.clip(cadre(i, 1.02), 0, 255).astype(np.uint8)).resize((c, c), Image.LANCZOS)
         toile = Image.new('RGBA', (c + 120, c + 120), (0, 0, 0, 0))
         ombre = Image.new('L', toile.size, 0)
@@ -427,23 +416,43 @@ def carte(i):
         toile.putalpha(ombre.filter(ImageFilter.GaussianBlur(18)))
         toile.paste(Image.new('RGBA', (c + 24, c + 24), (250, 248, 244, 255)), (48, 48))
         toile.paste(ph, (60, 60))
-        CARTES[i] = toile
-    return CARTES[i]
+        CARTES[i, c] = toile
+    return CARTES[i, c]
 
 
 def pile(coupes, ordre_, t):
     """Les photos s'empilent sur un fond gris, une par battement, légèrement de travers."""
-    img = Image.fromarray(FOND_GRIS.astype(np.uint8)).convert('RGBA')
+    img = Image.fromarray(FOND_GRIS.astype(np.uint8))
     for j, c in enumerate(coupes):
         if c > t: break
         g = random.Random(j * 7 + 3)
-        rot, dx, dy = g.uniform(-7, 7), g.uniform(-150, 150), g.uniform(-110, 110)
+        rot, dx, dy = g.uniform(-6, 6), g.uniform(-70, 70), g.uniform(-45, 45)
         p = min(1, (t - c) / .2)
         ech = .82 + .18 * ease_out_back(p)
         cte = carte(ordre_[j]).rotate(rot, Image.BILINEAR, expand=True)
         cte = cte.resize((int(cte.width * ech), int(cte.height * ech)), Image.BILINEAR)
-        img.alpha_composite(cte, (int(T / 2 - cte.width / 2 + dx), int(T / 2 - cte.height / 2 + dy)))
-    return np.asarray(img.convert('RGB'), np.float32)
+        img.paste(cte, (int(T / 2 - cte.width / 2 + dx), int(T / 2 - cte.height / 2 + dy)), cte)
+    return np.asarray(img, np.float32)
+
+
+def rafale(k, t):
+    """Après le drop : de grandes photos arrivent l'une sur l'autre, chacune d'un côté ; derrière, la photo floutée remplit l'écran."""
+    fond = Image.fromarray(np.clip(cadre(ordre[k], 1.1), 0, 255).astype(np.uint8)).resize((108, 108)).filter(ImageFilter.GaussianBlur(3))
+    img = Image.fromarray((np.asarray(fond.resize((T, T), Image.BILINEAR), np.float32) * .45).astype(np.uint8))
+    serie, j = [], k
+    while j >= 0 and EFFET.get(COUPES[j]) == 'carte' and len(serie) < 3:  # les 3 dernières photos de la série restent visibles
+        serie.insert(0, j)
+        j -= 1
+    for j in serie:
+        g = random.Random(j * 11 + 5)
+        sx, sy = [(-1, 0), (1, 0), (0, -1), (0, 1)][j % 4]  # chaque photo arrive d'un côté différent
+        p = min(1, (t - COUPES[j]) / .16)
+        e = 1 - (1 - p) ** 3
+        cte = carte(ordre[j], 860).rotate(g.uniform(-4, 4) + (1 - e) * (sx or sy) * 12, Image.BILINEAR, expand=True)
+        x = T / 2 - cte.width / 2 + sx * T * (1 - e) + g.uniform(-30, 30)
+        y = T / 2 - cte.height / 2 + sy * T * (1 - e) + g.uniform(-25, 25)
+        img.paste(cte, (int(x), int(y)), cte)
+    return np.asarray(img, np.float32)
 
 
 MOTS = [(10.94, calque_texte('ERIS', POLICE, 130, 6, 14, (0, 0, 0))), (11.13, calque_texte('BOREAS', POLICE, 130, 6, 14, (0, 0, 0))),
@@ -514,6 +523,8 @@ def rendu(n):
         if eff == 'tourbillon' and u < .2:  # arrive en tournant, avec flou de rotation
             a = 1.7 * (1 - u / .2) ** 2
             img = sum(cadre(ordre[k], zoom + .15, a + j * .07) for j in range(3)) / 3
+        elif eff == 'carte':
+            img = rafale(k, t)
         elif eff == 'triptyque':
             img = triptyque([ordre[k], (ordre[k] + 3) % 9, (ordre[k] + 6) % 9], u)
         elif eff == 'grille':
