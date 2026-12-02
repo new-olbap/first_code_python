@@ -1,6 +1,0 @@
-Dossier de l edit joue pendant l analyse du profil.
-
-- Mets ici tes images (jpg, png, webp) : elles defilent une par une, en rythme.
-- Mets ici UN son (mp3, ogg, wav ou m4a) : les changements d image se calent tout seuls sur ses battements.
-
-Ce dossier n est pas envoye sur GitHub (sauf ce fichier) : tes images et ta musique restent sur ton PC.
