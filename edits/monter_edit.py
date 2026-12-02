@@ -79,15 +79,21 @@ for c in COUPES:
         ordre.append(pioche.pop())
     transitions.append(random.choice(['zoom', 'whip', 'glitch', 'zoom', 'whipv', 'rouge']))
 apres_drop = [c for c in COUPES if c >= DROP]
-SEQUENCES = {  # « carte » = une grande photo qui arrive par-dessus ; « plein » = une image en plein écran pour respirer
-    'drop': ['impact', 'carte', 'carte', 'carte', 'plein', 'carte', 'carte', 'carte', 'volet', 'carte', 'carte', 'carte', 'plein', 'carte', 'carte'],
-    'rouge': ['rouge'] * 14 + ['nuit'],  # chapitre noir et blanc sauf le rouge, un seul passage bleu nuit à la fin
-    'final': ['impact', 'carte', 'carte', 'carte', 'carte', 'nuit', 'carte', 'carte', 'carte', 'carte'],
+SEQUENCES = {
+    # 1er drop : chaque image en 2 temps, plan large (faisceau de lumière + étincelles) puis gros plan sur le visage
+    'drop': ['impact', 'gros', 'large', 'gros', 'large', 'gros', 'large', 'gros', 'plein', 'large', 'gros', 'large', 'gros', 'large', 'gros'],
+    # chapitre texte : fiche de dictionnaire, puis une phrase mot par mot sur des images noir et blanc sauf le rouge
+    'rouge': ['definition', 'definition'] + ['mot'] * 12 + ['nuit'],
+    # 2e drop : gros plans sur les yeux, blocs qui sautent, un passage bleu nuit
+    'final': ['impact', 'yeux', 'yeux', 'glitchgros', 'large', 'yeux', 'glitchgros', 'nuit', 'yeux', 'large'],
 }
 EFFET = {}
 for _ph, _seq in SEQUENCES.items():
     for _i, _c in enumerate(c for c in COUPES if phase(c) == _ph):
         EFFET[_c] = _seq[_i % len(_seq)]
+_r0 = next(i for i, c in enumerate(COUPES) if phase(c) == 'rouge')
+for _k, _c in enumerate(COUPES):
+    if EFFET.get(_c) == 'gros' or (phase(_c) == 'rouge' and (_k - _r0) % 2 == 1): ordre[_k] = ordre[_k - 1]
 DIST = np.hypot(*(np.mgrid[0:1080, 0:1080] - 540.)).astype(np.float32)
 
 
@@ -479,6 +485,110 @@ def ease_out_back(x):
     return 1 + (c1 + 1) * (x - 1) ** 3 + c1 * (x - 1) ** 2
 
 
+# ---------- Idées tirées des edits de référence ----------
+DEMI_TEMPS = sorted(KICKS + [(a + b) / 2 for a, b in zip(KICKS, KICKS[1:]) if b - a < .8])
+
+
+def pouls_camera(t):
+    """La caméra ne s'arrête jamais : petit coup de zoom sur chaque demi-temps (edit manga)."""
+    i = bisect.bisect_right(DEMI_TEMPS, t) - 1
+    return .035 * math.exp(-(t - DEMI_TEMPS[i]) / .07) if i >= 0 else 0.
+
+
+def faisceau(img, p, angle=.5, couleur=(255, 205, 140)):
+    """Un faisceau de lumière qui balaie l'image en diagonale (edit cinématique)."""
+    if not 0 <= p <= 1: return img
+    d = (_xx + 540) * math.cos(angle) + (_yy + 540) * math.sin(angle) - (p * 2.4 - .7) * T
+    b = np.exp(-(d / 70) ** 2) + .35 * np.exp(-(d / 260) ** 2)
+    return img + b[..., None] * np.array(couleur, np.float32) * 1.3
+
+
+def etincelles(img, u, cx, cy, graine):
+    """Gerbe d'étincelles qui part d'un point au moment de la coupe (edit cinématique)."""
+    if u > .6: return img
+    g = np.random.default_rng(graine)
+    calque = Image.new('L', (T, T), 0)
+    d = ImageDraw.Draw(calque)
+    for a, v in zip(g.uniform(0, 2 * np.pi, 70), g.uniform(500, 1500, 70)):
+        u2 = max(0, u - .05)
+        d.line((cx + math.cos(a) * v * u2, cy + math.sin(a) * v * u2 + 300 * u2 * u2,
+                cx + math.cos(a) * v * u, cy + math.sin(a) * v * u + 300 * u * u), fill=int(255 * (1 - u / .6)), width=3)
+    m = np.asarray(calque.filter(ImageFilter.GaussianBlur(1.5)), np.float32)[..., None] / 255
+    return img + m * np.array([255, 190, 110], np.float32) * 1.6
+
+
+def blocs(img, rng, force):
+    """Des blocs de l'image sautent de leur place, comme un signal qui décroche (edit manga)."""
+    out = img.copy()
+    for _ in range(int(3 + 7 * force)):
+        w, h = int(rng.integers(80, 320)), int(rng.integers(40, 200))
+        x, y = int(rng.integers(0, T - w)), int(rng.integers(0, T - h))
+        x2, y2 = min(max(x + int(rng.integers(-90, 90)), 0), T - w), min(max(y + int(rng.integers(-30, 30)), 0), T - h)
+        out[y2:y2 + h, x2:x2 + w] = img[y:y + h, x:x + w]
+    return out
+
+
+POLICE_SERIF = '/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf'
+POLICE_SERIF_IT = '/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf'
+
+
+def fiche_definition():
+    """Fiche de dictionnaire plein écran (edit 3)."""
+    im = Image.new('RGB', (T, T), (238, 234, 226))
+    d = ImageDraw.Draw(im)
+    d.text((110, 290), 'noun', font=ImageFont.truetype(POLICE_SERIF_IT, 44), fill=(90, 90, 90))
+    d.text((104, 340), 'Eris', font=ImageFont.truetype(POLICE_SERIF, 190), fill=(185, 20, 35))
+    d.text((112, 565), 'e·ris  /ˈɛr.ɪs/', font=ImageFont.truetype(POLICE_SERIF_IT, 56), fill=(40, 40, 40))
+    for i, l in enumerate(['1. the Greek goddess of strife and discord.', '2. a girl who answers fate with a sword.']):
+        d.text((112, 680 + i * 64), l, font=ImageFont.truetype(POLICE_SERIF, 44), fill=(60, 60, 60))
+    return im
+
+
+FICHE = fiche_definition()
+
+# Paroles mot par mot, une par temps (edits 1 et 8). Une phrase s'arrête sur un point.
+LEGENDE = list(zip([15.51, 16.11, 16.76, 17.37, 18.02, 18.62, 19.27, 19.88, 20.53, 21.13, 21.78, 22.38, 23.03],
+                   ['SHE', 'NEVER', 'NEEDED', 'A', 'HERO.', 'SHE', 'BECAME', 'THE', 'SWORD.', 'AND', 'IT', 'NEVER', 'BREAKS.']))
+POLICE_LEGENDE = ImageFont.truetype(POLICE, 66)
+
+
+def legende(img, t):
+    i = bisect.bisect_right([a for a, _ in LEGENDE], t) - 1
+    if i < 0: return img
+    j = i
+    while j > 0 and not LEGENDE[j - 1][1].endswith('.'): j -= 1
+    lignes, cur = [], ''
+    for _, m in LEGENDE[j:i + 1]:
+        essai = (cur + ' ' + m).strip()
+        if POLICE_LEGENDE.getlength(essai) > 860 and cur: lignes.append(cur); cur = m
+        else: cur = essai
+    lignes.append(cur)
+    pil = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(pil, 'RGBA')
+    y = T * .7 - len(lignes) * 46
+    for l in lignes:
+        w = POLICE_LEGENDE.getlength(l)
+        d.rectangle((T / 2 - w / 2 - 22, y - 6, T / 2 + w / 2 + 22, y + 84), fill=(0, 0, 0, 200))
+        d.text((T / 2, y + 39), l, font=POLICE_LEGENDE, fill=(255, 255, 255), anchor='mm')
+        y += 92
+    return np.asarray(pil, np.float32)
+
+
+# Liste qui défile pendant l'accalmie (edit 3).
+_mots = ['Pride', 'Rage', 'Loyalty', 'Instinct', 'Fire', 'Discipline', 'Hunger', 'Will', 'Steel', 'Pain', 'Growth', 'Devotion',
+         'Honor', 'Courage', 'Fury', 'Patience', 'Strength', 'Promise', 'Fear', 'Love', 'The sword', 'The storm', 'Resolve', 'Her']
+LISTE = Image.new('L', (520, 60 * len(_mots) + T), 0)
+for _i, _m in enumerate(_mots):
+    ImageDraw.Draw(LISTE).text((0, T * .6 + _i * 60), f'{_i + 1}. {_m}', font=ImageFont.truetype(POLICE_SERIF, 40), fill=255)
+
+
+def liste_defilante(img, t):
+    y = int((t - CALME) * 110)
+    m = np.asarray(LISTE.crop((0, y, 520, y + T)), np.float32)[..., None] / 255 * .75
+    img[:, 60:580] = img[:, 60:580] * (1 - m) + 255 * m
+    return img
+
+
 # ---------- Une image de la vidéo ----------
 def rendu(n):
     t = n / FPS
@@ -519,50 +629,39 @@ def rendu(n):
             img = cadre(3, 1.05 + .3 * p * p) * (.55 + .45 * p)
             if u < .4: img = img * (u / .4) + cadre(2, 1.15, fy=.7) * .7 * (1 - u / .4)  # fondu enchaîné
             if t > FINAL - .2: flash = ((t - (FINAL - .2)) / .2) ** 2
+        img = liste_defilante(img, t)
         force_braises, force_bloom, rgb, bandes = .5, .4, 1, 110
     elif ph in ('drop', 'rouge', 'final'):
-        # Après le drop : un effet différent à chaque coupe, et une caméra 3D qui tourne doucement au lieu de vibrer.
         eff = EFFET[debut]
-        etx = ety = 1.
-        if eff == 'etirement':  # étirement élastique : l'image s'allonge puis revient en rebondissant
-            r = math.exp(-u / .1) * math.cos(u * 34)
-            ety, etx = 1 + .42 * r, 1 - .14 * r
-        zoom = 1.1 + .1 * math.exp(-u / .07) + .04 * u / dur
-        if eff == 'traverse' and u < .18: zoom = 1.1 + 1.6 * (1 - u / .18) ** 2  # on traverse l'image en zoom
-        if eff == 'tourbillon' and u < .2:  # arrive en tournant, avec flou de rotation
-            a = 1.7 * (1 - u / .2) ** 2
-            img = sum(cadre(ordre[k], zoom + .15, a + j * .07) for j in range(3)) / 3
-        elif eff == 'carte':
-            img = rafale(k, t)
-        elif eff == 'triptyque':
-            img = triptyque([ordre[k], (ordre[k] + 3) % 9, (ordre[k] + 6) % 9], u)
-        elif eff == 'grille':
-            img = grille([ordre[k], (ordre[k] + 2) % 9, (ordre[k] + 4) % 9, (ordre[k] + 6) % 9], u, dur)
-        else:
-            img = cadre(ordre[k], zoom, 0., 0., 0., None, etx, ety)
-        if eff == 'zoomflou': img = flou_zoom(img, .35 * math.exp(-u / .07))
-        if eff == 'impact': img = rayons(flou_zoom(img, .6 * math.exp(-u / .1)), 1.4 * math.exp(-u / .25), t)
-        if eff == 'rayons': img = rayons(img, .7 * math.exp(-u / .15), t)
-        if eff == 'trainee': img = flou_mouvement(img, 260 * math.exp(-u / .07), 1)
-        if eff == 'traineev': img = flou_mouvement(img, 260 * math.exp(-u / .07), 0)
-        if eff == 'surimpression' and u < .22 and k > 0:  # les deux images se superposent en lumière, puis l'ancienne s'efface
-            av = cadre(ordre[k - 1], 1.12) * (1 - u / .22)
-            img = 255 - (255 - av) * (255 - img * (u / .22)) / 255
-        if eff == 'volet' and u < .2 and k > 0:  # la nouvelle image glisse par-dessus l'ancienne
-            x = int(T * (1 - (1 - u / .2) ** 3))
-            av = cadre(ordre[k - 1], 1.12)
-            img = np.concatenate([img[:, T - x:], av[:, :T - x]], 1) if x > 0 else av
-            if 0 < x < T - 4: img[:, x - 3:x + 3] = 255
-        if eff == 'nuit': img = nuit(img)
-        if eff == 'traverse' and u < .18: img = flou_zoom(img, .5 * (1 - u / .18))
-        if eff == 'cercle' and u < .2 and k > 0: img = cercle(cadre(ordre[k - 1], 1.1), img, u / .2)
-        if eff == 'rouge': img = rouge_selectif(flou_zoom(img, .3 * math.exp(-u / .08)))  # entrée en flou radial, comme l'edit 1
-        if eff == 'vague': img = vague(img, 45 * math.exp(-u / .14), t)
-        if eff not in ('triptyque', 'grille'):
-            img = incliner(img, .1 * math.sin(t * 1.6), .05 * math.sin(t * 1.15))
-        flash = (1.0 * math.exp(-u / .1)) if eff == 'impact' else .18 * math.exp(-u / .05)
-        rgb = 3
-        force_braises = .9 if ph == 'final' else .6
+        z = pouls_camera(t)
+        if eff == 'definition':
+            c = T / (1 + .06 * (t - ROUGE) / 1.25)  # lent zoom sur la fiche
+            img = np.asarray(FICHE.resize((T, T), Image.BILINEAR, box=((T - c) / 2, (T - c) / 2, (T + c) / 2, (T + c) / 2)), np.float32)
+            if debut == ROUGE: img = flou_zoom(img, .4 * math.exp(-u / .08))
+        elif eff in ('large', 'plein', 'impact'):
+            img = cadre(ordre[k], 1.08 + z + .04 * u / dur)
+            if eff == 'impact': img = rayons(flou_zoom(img, .6 * math.exp(-u / .1)), 1.4 * math.exp(-u / .25), t)
+            else: img = faisceau(img, u / .45, .5 if k % 2 else 2.6)
+            if eff == 'large': img = etincelles(img, u, T / 2, T * .45, k)
+        elif eff in ('gros', 'yeux'):  # gros plan sur le visage, qui arrive avec une traînée et tremble
+            amp = 22 * math.exp(-u / .1)
+            img = cadre(ordre[k], (1.8 if eff == 'gros' else 2.0) + 3 * z, 0., rng.normal(0, amp), rng.normal(0, amp))
+            img = flou_mouvement(img, 140 * math.exp(-u / .06), 1)
+            if eff == 'yeux' and u < .12: img = blocs(img, rng, .6)
+            rgb = 8
+        elif eff == 'glitchgros':
+            img = blocs(cadre(ordre[k], 1.4 + 3 * z), rng, 1.)
+            rgb = 12
+        elif eff == 'nuit':
+            img = nuit(cadre(ordre[k], 1.12 + z + .05 * u / dur))
+        else:  # 'mot' : image délavée qui glisse lentement, noir et blanc sauf le rouge (edits 1 et 6)
+            img = cadre(ordre[k], 1.15 + z, 0., 40 * math.sin(t * .9), 0.)
+            img = rouge_selectif(flou_mouvement(img, 26, 1)) * .8 + 45
+        if eff != 'definition': img = incliner(img, .06 * math.sin(t * 1.6), .03 * math.sin(t * 1.15))
+        if ph == 'rouge': img = legende(img, t)
+        flash = (1.0 * math.exp(-u / .1)) if eff == 'impact' else .22 * math.exp(-u / .05)
+        rgb = max(rgb, 3)
+        force_braises = .9 if ph == 'final' else (.25 if ph == 'rouge' else .6)
         force_bloom = .55
     else:
         # Fin : dernier portrait, lente poussée, nom qui apparaît, fondu.

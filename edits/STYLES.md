@@ -22,6 +22,12 @@ Seules des descriptions sont stockées ici, jamais les vidéos des autres créat
 - ❌ Les vibrations seules : préférer une caméra 3D qui pivote doucement.
 - ❌ Après le drop, enchaîner trop d'effets différents (traînées, étirements, surimpressions…) : « on comprend pas ».
 - ❌ Trop d'espace gris/blanc autour des photos.
+- ❌ « Des clips qui s'enchaînent » : même avec de belles transitions, c'est plat s'il ne se passe rien **dans** le plan.
+
+### Leçon principale (analyse image par image des références)
+Dans les bons edits, **chaque plan vit** : la caméra pulse sur les demi-temps, un gros plan suit le plan large,
+de la lumière ou des étincelles traversent l'image, du texte s'écrit sur le rythme, une liste défile, des blocs sautent.
+Les transitions seules ne suffisent pas.
 
 ---
 
@@ -99,25 +105,35 @@ Chiffres mesurés : coupes détectées automatiquement (changement de plan), ima
 | `grille` | 4 images en grille, la caméra plonge dans l'une | — |
 | `cercle` | ouverture en cercle avec anneau de lumière | — |
 | `mots_finaux` | nom complet mot par mot, aligné à gauche | réf. 8 |
+| `pouls_camera` | petit coup de zoom sur chaque demi-temps : la caméra ne s'arrête jamais | réf. 7 |
+| `large` + `gros` | une image en 2 temps : plan large, puis gros plan sur le visage avec traînée | réf. 7 |
+| `faisceau` | faisceau de lumière qui balaie l'image en diagonale | réf. 4 |
+| `etincelles` | gerbe d'étincelles qui part au moment de la coupe | réf. 4 |
+| `blocs` / `glitchgros` | des blocs de l'image sautent de leur place | réf. 7 |
+| `definition` (`FICHE`) | fiche de dictionnaire « Eris » plein écran | réf. 3 |
+| `legende` | phrase qui s'écrit mot par mot, un mot par temps, dans une boîte noire | réf. 1, 2, 8 |
+| `liste_defilante` | liste numérotée qui défile par-dessus l'image | réf. 3 |
+| `mot` | image délavée qui glisse lentement, noir et blanc sauf le rouge | réf. 1, 6 |
 | toujours | étalonnage teal & orange, bloom, braises, grain fin, vignettage, caméra 3D qui pivote | — |
 | retirés | `lignes` (contours blancs sur noir), `duotone` rose, `miroir`, négatifs, stroboscope | n'ont pas plu |
 
 ---
 
-## Recette actuelle (edit Eris v8, 33 s, musique de la réf. 7)
+## Recette actuelle (edit Eris v9, 33 s, musique de la réf. 7)
 
 Musique : 0–4,2 s montée douce, drop à 4,23 s (kick toutes les ~0,62 s), accalmie 24–28 s, 2e drop à 28,7 s.
-Le fichier son va dans `edits/medias/musique.mp3`.
+Le fichier son va dans `edits/medias/musique.mp3`. Partout après le drop : `pouls_camera` + caméra 3D qui pivote.
 
 | Chapitre | Rythme | Style | Inspiré de |
 |---|---|---|---|
 | 0 → 2,32 s intro | 1 photo par kick | `pile` : grandes photos empilées sur fond gris | réf. 8 |
 | 2,32 → 4,23 s montée | battements de cœur | travelling corps → visage, **ERIS 3D arrive, tourne**, montée au blanc | — |
 | 4,23 s drop | | ERIS fonce vers la caméra, `impact` (rayons dorés) | réf. 4 |
-| 4,23 → 14,26 s | 1 coupe par kick | `carte` en séries de 3, `plein` et `volet` pour respirer | réf. 8 |
-| 14,26 → 24 s | 1 coupe par kick | chapitre **noir et blanc sauf le rouge**, entrée en flou radial, un seul `nuit` à la fin | réf. 6, réf. 1 |
-| 24 → 28,7 s accalmie | 2 plans lents | travelling lent, bandes noires, la lumière remonte | réf. 5, réf. 4 |
-| 28,7 → 31,8 s 2e drop | 2 coupes par kick | `impact` puis `carte` rapides, un `nuit` | — |
+| 4,23 → 14,26 s | 1 coupe par kick | chaque image en 2 temps : `large` (faisceau + étincelles) puis `gros` plan | réf. 7, réf. 4 |
+| 14,26 → 15,5 s | 2 kicks | fiche de dictionnaire « Eris » | réf. 3 |
+| 15,5 → 24 s | 1 mot par kick | « SHE NEVER NEEDED A HERO. / SHE BECAME THE SWORD. / AND IT NEVER BREAKS. » sur images `mot`, un `nuit` à la fin | réf. 1, 6, 8 |
+| 24 → 28,7 s accalmie | 2 plans lents | travelling + zoom, bandes noires, **liste qui défile** | réf. 3, 5 |
+| 28,7 → 31,8 s 2e drop | 2 coupes par kick | `impact`, gros plans `yeux`, `glitchgros`, un `nuit` | réf. 7 |
 | 31,8 s → fin | | portrait, `mots_finaux` ERIS / BOREAS / GREYRAT | réf. 8 |
 
 Les autres effets de la palette restent disponibles dans le code mais ne sont plus utilisés.
