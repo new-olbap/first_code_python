@@ -31,7 +31,7 @@ LISTE_COUPES = [6.933, 7.3, 7.6, 7.867, 8.133, 8.533, 8.967, 9.433, 9.833, 10.03
                 12.933, 13.367, 13.767, 14.2, 14.433, 14.767, 15.1, 15.6, 15.967]
 _ordre_liste = [13, 1, 18, 9, 7, 15, 0, 11, 4, 16, 8, 12, 5, 17, 3, 10, 6, 13, 18, 1, 15, 9, 0, 16, 11]
 PLANS = ([(c, 'citation', i) for c, i in zip([0, .5, .967, 1.367, 1.767, 2.133, 2.6], [3, 18, 1, 11, 8, 16, 12])]
-         + [(2.933, 'nuage', None), (5.1, 'nuage2', 14), (6.0, 'carte', 14), (6.267, 'page', None), (6.467, 'dico', None)]
+         + [(2.933, 'nuage', 15), (5.1, 'nuage2', 14), (6.0, 'carte', 14), (6.267, 'page', None), (6.467, 'dico', None)]
          + [(c, 'liste', i) for c, i in zip(LISTE_COUPES, _ordre_liste)]
          + [(16.2, 'fin', None)])
 DEBUTS = [p[0] for p in PLANS]
@@ -101,25 +101,6 @@ CIT_3, CIT_4 = citation('“There’s nowhere left to run”', 118), citation('�
 CIT_FIN = citation('Wild ≠ heartless', 104, .8)
 
 
-def nuage_de_mots():
-    """Nuage de mots en grosses serifs, comme « fiction / literature / novel »."""
-    im = Image.new('RGB', (T, T), (244, 242, 238))
-    d = ImageDraw.Draw(im)
-    def mot(txt, x, y, taille, couleur, police=SERIF):
-        d.text((x, y), txt, font=ImageFont.truetype(police, taille), fill=couleur)
-    for txt, x, y, tl in [('blade', 30, 300, 34), ('honor', 120, 340, 30), ('noble', 30, 620, 36), ('wild', 260, 640, 30),
-                          ('fire', 420, 650, 34), ('loyal', 520, 640, 30), ('fury', 640, 655, 36), ('heart', 790, 640, 30),
-                          ('Boreas', 40, 930, 40), ('Greyrat', 260, 940, 36), ('storm', 470, 935, 38), ('instinct', 640, 930, 34)]:
-        mot(txt, x, y, tl, (120, 120, 120))
-    mot('sword', 150, 40, 330, (120, 16, 28), SERIF_GRAS)
-    mot('pride', 10, 420, 200, (70, 40, 40))
-    mot('rage', 600, 430, 190, (60, 70, 80))
-    mot('fighter', 20, 720, 170, (110, 30, 35))
-    mot('heart', 650, 760, 130, (90, 95, 100))
-    return np.asarray(im.filter(ImageFilter.GaussianBlur(.6)), np.float32)
-
-
-NUAGE = nuage_de_mots()
 
 
 def petite_carte():
@@ -226,20 +207,17 @@ def rendu(n):
     debut, genre, i = PLANS[k]
     fin = DEBUTS[k + 1] if k + 1 < len(DEBUTS) else FIN
     u, dur = t - debut, fin - debut
-    coup = math.exp(-u / .06)  # petit coup de zoom à chaque coupe
 
     if genre in ('citation', 'liste'):
-        img = lueur(cadre(i, 1.04 + .05 * coup + .04 * u / dur))
+        img = lueur(cadre(i, 1.04))
         if genre == 'citation': img = poser(img, CIT_1 if t < 2.0 else CIT_2, T // 2 - (CIT_1 if t < 2.0 else CIT_2).shape[1] // 2, int(T * .45))
         else: img = liste(img, t)
     elif genre == 'nuage':
-        s = 1.02 + .05 * u / dur  # le nuage de mots avance doucement
-        c = T / s
-        img = np.asarray(Image.fromarray(NUAGE.astype(np.uint8)).resize((T, T), Image.BILINEAR, box=((T - c) / 2, (T - c) / 2, (T + c) / 2, (T + c) / 2)), np.float32)
-        img = poser(img, CIT_3, T // 2 - CIT_3.shape[1] // 2, int(T * .4))
+        img = lueur(cadre(15, 1.0))  # Eris qui court
+        img = poser(img, CIT_3, T // 2 - CIT_3.shape[1] // 2, int(T * .74))
     elif genre in ('nuage2', 'carte'):
         # Eris de dos, « Run away...? »
-        img = lueur(cadre(14, 1.0 + .04 * (t - 5.1), fy=.5), .25)
+        img = lueur(cadre(14, 1.0, fy=.5), .25)
         img = poser(img, CIT_4, T // 2 - CIT_4.shape[1] // 2, int(T * .55))
         if genre == 'carte': img = poser(img, CARTE, 260, 300)
     elif genre == 'page':
