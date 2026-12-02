@@ -31,6 +31,12 @@ Pendant ton live TikTok, les spectateurs tapent `!note`. L'IA juge leur profil T
 
 Avant chaque verdict, il y a un temps de suspense (5 secondes par défaut, réglable avec `SUSPENSE_MS` dans `.env`).
 
+## L'edit pendant l'analyse
+
+Pendant l'analyse du profil, un « edit » prend tout l'écran : tes images défilent en plein écran, une par battement de la musique, avec des zooms et des flashs. La file réapparaît au moment du verdict.
+
+Mets tes images (jpg, png, webp) et **un** son (mp3, ogg, wav, m4a) dans `src/edit/`. Les changements d'image se calent tout seuls sur les battements du son. Ce dossier n'est pas envoyé sur GitHub.
+
 Les couleurs se changent en haut du fichier `src/affichage.html`, et les objets 3D qui flottent dans la liste `DECOR` du même fichier.
 Pour faire flotter le logo Discord derrière les UHQ, mets une image PNG nommée `discord.png` dans `src/decor/`.
 

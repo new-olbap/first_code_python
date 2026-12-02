@@ -178,6 +178,25 @@
   @keyframes charge { to { width: 100%; } }
   #juge .analyse-texte { font-size: 40px; color: var(--doux); margin-top: 20px; }
 
+  /* ---------- Edit pendant l'analyse : images plein écran qui changent sur chaque battement ---------- */
+  #edit { position: fixed; inset: 0; z-index: 0; opacity: 0; transition: opacity 0.3s; pointer-events: none; overflow: hidden; background: #000; }
+  #edit.actif { opacity: 1; }
+  #edit img { width: 100%; height: 100%; object-fit: cover; }
+  #edit img.coup { animation: coup 0.3s cubic-bezier(.2, .9, .3, 1); }
+  #edit img.fort { animation: coup-fort 0.45s cubic-bezier(.2, .9, .3, 1); }
+  @keyframes coup { from { transform: scale(1.16) rotate(var(--rot)); filter: brightness(1.7) contrast(1.15); } to { transform: scale(1.03); } }
+  @keyframes coup-fort {
+    from { transform: scale(1.3) rotate(var(--rot)); filter: brightness(2.4) drop-shadow(14px 0 0 rgba(255, 0, 60, 0.6)) drop-shadow(-14px 0 0 rgba(0, 230, 255, 0.6)); }
+    to { transform: scale(1.03); }
+  }
+  /* Assombrit les bords pour que les cadres restent lisibles. */
+  #edit::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 25%, transparent 25%, rgba(0, 0, 0, 0.7)), linear-gradient(transparent 45%, rgba(0, 0, 0, 0.75)); }
+  /* Pendant l'edit, l'image prend tout l'écran : la file et le compteur s'effacent, la carte devient transparente. */
+  body > section, #compteur { transition: opacity 0.35s, transform 0.35s; }
+  body.mode-edit > section:not(#juge), body.mode-edit #compteur { opacity: 0; transform: translateY(60px); }
+  body.mode-edit #juge { background: none; backdrop-filter: none; box-shadow: none; }
+  body.mode-edit #juge .pseudo, body.mode-edit #juge .etiquette, body.mode-edit #juge .analyse-texte { color: #fff; filter: none; text-shadow: 0 4px 24px #000, 0 0 8px #000; }
+
   /* ---------- Vote du chat ---------- */
   #vote { width: 90%; margin-top: 28px; }
   #vote .consigne { font-size: 30px; color: var(--doux); margin-bottom: 10px; }
@@ -230,6 +249,7 @@
 </head>
 <body>
   <div id="decor"></div>
+  <div id="edit"><img alt=""></div>
   <section id="juge" class="carte" data-titre="VERDICT"><div class="attente">Tape !note dans le chat</div></section>
   <div id="compteur"></div>
   <section class="carte" data-titre="FILE D'ATTENTE">
@@ -317,6 +337,95 @@
     })[nom]?.();
   }
 
+  // ---------- Edit : images de src/edit/ calées sur les battements du son de src/edit/ ----------
+  let edit = null;
+  let editEnCours = null;
+
+  // Repère les battements : les moments où le volume monte d'un coup.
+  function battements(buffer) {
+    const d = buffer.getChannelData(0), pas = 1024, sr = buffer.sampleRate;
+    const energie = [];
+    for (let i = 0; i + pas < d.length; i += pas) {
+      let s = 0;
+      for (let j = i; j < i + pas; j++) s += d[j] * d[j];
+      energie.push(Math.sqrt(s / pas));
+    }
+    const flux = energie.map((e, i) => Math.max(0, e - (energie[i - 1] ?? e)));
+    const moyenne = flux.reduce((a, b) => a + b, 0) / flux.length;
+    const temps = [];
+    for (let i = 2; i < flux.length - 2; i++) {
+      const t = (i * pas) / sr;
+      if (flux[i] > 3 * moyenne && flux[i] === Math.max(...flux.slice(i - 2, i + 3)) && !(t - temps.at(-1) < 0.18)) temps.push(t);
+    }
+    return temps;
+  }
+
+  async function chargerEdit() {
+    try {
+      const { images, son: fichierSon } = await (await fetch('edit/liste')).json();
+      if (!images.length) return;
+      audio ??= new AudioContext();
+      let buffer = null, beats = [];
+      if (fichierSon) {
+        buffer = await audio.decodeAudioData(await (await fetch('edit/' + encodeURIComponent(fichierSon))).arrayBuffer());
+        beats = battements(buffer);
+      }
+      if (!beats.length) beats = Array.from({ length: 200 }, (_, i) => i * 0.33); // sans son : une image toutes les 0,33 s
+      images.forEach((n) => { new Image().src = 'edit/' + encodeURIComponent(n); }); // préchargement
+      edit = { images, beats, buffer };
+    } catch (e) {
+      console.log('Edit indisponible :', e);
+    }
+  }
+  chargerEdit();
+
+  function lancerEdit() {
+    if (!edit) return;
+    arreterEdit();
+    const calque = document.getElementById('edit');
+    const img = calque.querySelector('img');
+    calque.classList.add('actif');
+    document.body.classList.add('mode-edit');
+    // Si le navigateur bloque le son, on avance quand même avec l'horloge normale.
+    const horloge = () => (audio.state === 'running' ? audio.currentTime : performance.now() / 1000);
+    const depart = horloge() + 0.05;
+    let source = null, volume = null;
+    if (edit.buffer) {
+      source = audio.createBufferSource();
+      volume = audio.createGain();
+      source.buffer = edit.buffer;
+      source.connect(volume).connect(audio.destination);
+      source.start(audio.currentTime + 0.05);
+    }
+    const ordre = [...edit.images].sort(() => Math.random() - 0.5);
+    let i = 0;
+    const tick = () => {
+      const t = horloge() - depart;
+      if (i < edit.beats.length && edit.beats[i] <= t) {
+        while (i < edit.beats.length && edit.beats[i] <= t) i++;
+        img.src = 'edit/' + encodeURIComponent(ordre[i % ordre.length]);
+        img.style.setProperty('--rot', `${(Math.random() - 0.5) * 6}deg`);
+        img.className = '';
+        void img.offsetWidth; // relance l'animation
+        img.className = i % 4 === 0 ? 'fort' : 'coup'; // un coup plus fort tous les 4 battements
+      }
+      editEnCours.raf = requestAnimationFrame(tick);
+    };
+    editEnCours = { source, volume, raf: requestAnimationFrame(tick) };
+  }
+
+  function arreterEdit() {
+    if (!editEnCours) return;
+    cancelAnimationFrame(editEnCours.raf);
+    if (editEnCours.source) {
+      editEnCours.volume.gain.setTargetAtTime(0, audio.currentTime, 0.08); // fondu rapide au moment du verdict
+      editEnCours.source.stop(audio.currentTime + 0.4);
+    }
+    document.getElementById('edit').classList.remove('actif');
+    document.body.classList.remove('mode-edit');
+    editEnCours = null;
+  }
+
   // Grand objet 3D qui fait l'animation de révélation de chaque étiquette.
   const HEROS = { PNJ: '1f916', random: '1f3b2', floko: '1f921', LTN: '1f40c', HTN: '1f525', UHQ: '1f3ae', 'True Adam': '1f3c6' };
   let finEffet = null;
@@ -397,6 +506,7 @@
              : `<div class="verdict">${echap(enCours.verdict)}</div>
                 <div id="vote"><div class="consigne">T'es d'accord ? Tape 1 = oui, 2 = non</div>
                   <div class="jauge"><div class="pour"></div><div class="contre"></div></div></div>`}`;
+      if (analyse) lancerEdit(); else arreterEdit();
       if (analyse) {
         let i = 0;
         const el = juge.querySelector('.etiquette');
