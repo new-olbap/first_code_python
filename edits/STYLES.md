@@ -122,6 +122,11 @@ Chiffres mesurés : coupes détectées automatiquement (changement de plan), ima
 
 ---
 
+## Edit « crayon » (copie de la réf. 5) — `monter_crayon.py`
+
+Son de la réf. 5, 9 s. Images en couleur sur texture de papier, volets qui glissent (droite, puis vers le bas),
+« ERIS » en contour gribouillé qui tremble et clignote (4,2 s), caméra qui descend le long d'Eris jusqu'à ses bottes.
+
 ## Edit « haters » (copie de la réf. 2) — `monter_haters.py` — « très stylé »
 
 Mème de 7,9 s : « *Eris haters* » sur 6 images avec un faux commentaire anonyme chacune, puis les paroles mot par mot
