@@ -16,6 +16,8 @@ Seules des descriptions sont stockées ici, jamais les vidéos des autres créat
 - ✅ Du texte 3D extrudé et légèrement incliné, **lisible**, qui **arrive en un bloc, fait un tour et repart** (pas lettre par lettre).
 - ✅ **L'intro « photos empilées sur fond gris »** (v6) : très appréciée. Photos **grandes**, peu de vide autour.
 - ✅ Après le drop, garder ce même langage (grandes photos qui arrivent l'une sur l'autre) : on comprend ce qui se passe.
+- 💬 Retour d'un spectateur sur l'edit biographie publié : « mets des clips animés, même courts, ça rend la vidéo 100 % meilleure ».
+  → Prochains edits : mélanger photos et extraits animés de l'anime (fournis par l'utilisateur dans `edits/medias/`).
 - ❌ Les couleurs inversées / négatifs / dessin au trait blanc sur noir.
 - ❌ Les balayages de couleur / faisceaux de lumière avec petites animations.
 - ❌ Trop de chaos en même temps : glitchs + stroboscope + négatifs + vibrations = « le bordel ».
