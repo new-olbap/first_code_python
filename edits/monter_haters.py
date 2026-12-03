@@ -15,19 +15,20 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 MEDIAS = Path(__file__).parent / 'medias'
 SON = MEDIAS / 'haters.mp3'
 SORTIE = sys.argv[1] if len(sys.argv) > 1 else 'haters.mp4'
-T, FPS, FIN = 1080, 30, 7.9
+T, FPS, FIN = 1080, 30, 10.4
+FIN_MUSIQUE = 7.9  # après, l'original n'a que l'écran de fin TikTok : on garde la dernière image 2,5 s
 POLICE = '/usr/share/fonts/opentype/inter/Inter-SemiBold.otf'
 POLICE_GRAS = '/usr/share/fonts/opentype/inter/Inter-Bold.otf'
 POLICE_WM = '/usr/share/fonts/opentype/inter/InterDisplay-ExtraBold.otf'
 
 # (début, image, centre x, y, commentaire de hater ou None)
 PLANS = [
-    (0.00, 11, .5, .45, ('user8213947', 'eris is literally just violent')),
-    (0.63, 2, .5, .45, ('mt_enjoyer', "worst girl and i can't be convinced otherwise")),
-    (1.20, 9, .5, .45, ('roxyfan02', 'roxy >>> eris, not even close')),
-    (1.70, 17, .5, .3, ('anon_watcher', 'why does everyone like her, she hits rudeus')),
-    (2.03, 12, .6, .3, ('user55102', 'overrated character fr')),
-    (2.30, 6, .5, .4, ('just_saying', "she's annoying ngl")),
+    (0.00, 11, .5, .45, ('kai.zxn', 'eris is literally just violent 💀', '11-24', '2,481', 37)),
+    (0.63, 2, .5, .45, ('user8213947', "worst girl and i can't be convinced otherwise", '11-19', '1,032', 12)),
+    (1.20, 9, .5, .45, ('roxy_supremacy', 'roxy >>> eris, not even close', '2d ago', '894', 58)),
+    (1.70, 17, .5, .3, ('nightowl.edits', 'why does everyone like her she literally hits rudeus 😭', '11-02', '5,117', 213)),
+    (2.03, 12, .6, .3, ('mxrk', 'overrated character fr', '3d ago', '311', 9)),
+    (2.30, 6, .5, .4, ('lunaa', "she's so annoying ngl", '10-28', '742', 21)),
     (2.83, 8, .5, .4, None),
     (3.53, 3, .5, .3, None),
     (4.03, 10, .55, .4, None),   # le livre, pour « literacy »
@@ -65,18 +66,69 @@ IMAGES = [charger(i, fx, fy) for _, i, fx, fy, _ in PLANS]
 NUAGE = np.asarray(Image.open(MEDIAS / 'solo10.jpg').convert('RGB').resize((T, T), Image.LANCZOS), np.float32)
 
 
-def carte_commentaire(pseudo, texte):
-    """Commentaire sombre arrondi, avatar gris anonyme."""
-    f1, f2, f3 = ImageFont.truetype(POLICE, 26), ImageFont.truetype(POLICE_GRAS, 32), ImageFont.truetype(POLICE, 24)
-    w = int(max(f2.getlength(texte), 380)) + 140
-    im = Image.new('RGBA', (w, 150), (0, 0, 0, 0))
+EMOJI = '/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf'
+
+
+def coeur(d, cx, cy, r, couleur):
+    """Cœur en contour (courbe paramétrique classique)."""
+    pts = [(cx + r * 16 * math.sin(a) ** 3 / 16, cy - r * (13 * math.cos(a) - 5 * math.cos(2 * a) - 2 * math.cos(3 * a) - math.cos(4 * a)) / 16)
+           for a in np.linspace(0, 2 * math.pi, 80)]
+    d.line(pts + [pts[0]], fill=couleur, width=3, joint='curve')
+
+
+def ecrire(d, im, xy, texte, police, couleur):
+    """Texte avec emoji en couleur (police emoji à part)."""
+    x, y = xy
+    for ch in texte:
+        if ord(ch) > 0x2000 and Path(EMOJI).exists():
+            e = Image.new('RGBA', (160, 160))
+            ImageDraw.Draw(e).text((0, 0), ch, font=ImageFont.truetype(EMOJI, 109), embedded_color=True)
+            e = e.crop(e.getbbox()).resize((police.size, police.size), Image.LANCZOS)
+            im.alpha_composite(e, (int(x), int(y + police.size * .12)))
+            x += police.size + 4
+        else:
+            d.text((x, y), ch, font=police, fill=couleur)
+            x += police.getlength(ch)
+
+
+def carte_commentaire(pseudo, texte, date, likes, reponses):
+    """Commentaire TikTok en mode sombre : avatar, pseudo gris, texte, date + Reply, cœur et likes à droite, « View N replies »."""
+    gris = (138, 139, 145)
+    f_pseudo, f_texte = ImageFont.truetype(POLICE, 25), ImageFont.truetype('/usr/share/fonts/opentype/inter/Inter-Regular.otf', 30)
+    f_petit, f_petit_gras = ImageFont.truetype('/usr/share/fonts/opentype/inter/Inter-Regular.otf', 23), ImageFont.truetype(POLICE, 23)
+    w = 760
+    # retour à la ligne du commentaire
+    lignes, cur = [], ''
+    for mot in texte.split():
+        essai = (cur + ' ' + mot).strip()
+        if f_texte.getlength(essai) > w - 230 and cur: lignes.append(cur); cur = mot
+        else: cur = essai
+    lignes.append(cur)
+    h = 150 + 38 * len(lignes)
+    im = Image.new('RGBA', (w, h), (18, 18, 18, 255))
     d = ImageDraw.Draw(im)
-    d.rounded_rectangle((0, 0, w - 1, 149), 22, fill=(22, 22, 26, 235))
-    d.ellipse((22, 24, 82, 84), fill=(90, 90, 98))
-    d.text((100, 22), pseudo, font=f1, fill=(160, 160, 168))
-    d.text((100, 56), texte, font=f2, fill=(245, 245, 245))
-    d.text((100, 106), 'Reply', font=f3, fill=(140, 140, 148))
-    d.text((w - 30, 106), f'{(len(texte) * 37) % 900 + 41}', font=f3, fill=(140, 140, 148), anchor='ra')
+    g = np.random.default_rng(len(pseudo) * 7 + reponses)
+    c1, c2 = g.integers(60, 230, 3), g.integers(30, 200, 3)
+    av = Image.new('RGB', (64, 64))
+    av.putdata([tuple(int(c1[k] + (c2[k] - c1[k]) * (y / 63)) for k in range(3)) for y in range(64) for _ in range(64)])
+    masque = Image.new('L', (64, 64), 0)
+    ImageDraw.Draw(masque).ellipse((0, 0, 63, 63), fill=255)
+    im.paste(av, (26, 24), masque)
+    d.text((108, 22), pseudo, font=f_pseudo, fill=gris)
+    y = 56
+    for l in lignes:
+        ecrire(d, im, (108, y), l, f_texte, (240, 240, 240))
+        y += 38
+    d.text((108, y + 10), date, font=f_petit, fill=gris)
+    d.text((108 + f_petit.getlength(date) + 30, y + 10), 'Reply', font=f_petit_gras, fill=gris)
+    coeur(d, w - 52, 74, 15, gris)
+    d.text((w - 52, 96), likes, font=f_petit, fill=gris, anchor='ma')
+    y += 58
+    d.line((108, y + 14, 140, y + 14), fill=(70, 70, 74), width=2)
+    txt = f'View {reponses} replies'
+    d.text((152, y), txt, font=f_petit_gras, fill=gris)
+    vx = 152 + f_petit_gras.getlength(txt) + 12
+    d.line((vx, y + 10, vx + 8, y + 18, vx + 16, y + 10), fill=gris, width=3)
     return np.asarray(im, np.float32)
 
 
@@ -123,16 +175,16 @@ def rendu(n):
     if debut == 7.30:  # le nuage se pose sur l'image en mode produit : les lettres foncent l'image
         p = min(1, (t - debut) / .15)
         img = img * (1 - p) + img * (NUAGE / 255) * p
-    if CARTES[k] is not None: img = poser(img, CARTES[k], (T - CARTES[k].shape[1]) // 2, int(T * .74))
+    if CARTES[k] is not None: img = poser(img, CARTES[k], (T - CARTES[k].shape[1]) // 2, int(T * .97) - CARTES[k].shape[0])
     img = boite(img, TEXTE[bisect.bisect_right(TEMPS_TEXTE, t) - 1][1], int(T * .5))
     img = poser(img, WATERMARK, T - WATERMARK.shape[1] - 24, 24)
-    if t > FIN - .15: img *= max(0, (FIN - t) / .15)
+    if t > FIN - .6: img *= max(0, (FIN - t) / .6)
     return np.clip(img, 0, 255).astype(np.uint8).tobytes()
 
 
 if __name__ == '__main__':
     ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{T}x{T}', '-r', str(FPS), '-i', '-',
-                           '-i', str(SON), '-map', '0:v', '-map', '1:a', '-af', f'atrim=0:{FIN},afade=t=out:st={FIN - .15:.2f}:d=0.15',
+                           '-i', str(SON), '-map', '0:v', '-map', '1:a', '-af', f'atrim=0:{FIN_MUSIQUE},afade=t=out:st={FIN_MUSIQUE - .15:.2f}:d=0.15,apad',
                            '-c:v', 'libx264', '-crf', '19', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k',
                            '-movflags', '+faststart', '-t', str(FIN), SORTIE], stdin=subprocess.PIPE)
     with Pool(4) as pool:
