@@ -122,6 +122,12 @@ Chiffres mesurés : coupes détectées automatiquement (changement de plan), ima
 
 ---
 
+## Edit « fiche » (style inventé, texte façon jeu vidéo) — `monter_fiche.py`
+
+Musique de la réf. 7 (drop à 4,23 s), 15 s. Écriture machine « ACCESSING FILE… », chargement en N&B, flash au drop,
+fiche d'Eris : photo qui change à chaque kick, stats qui se remplissent une par kick, traits, « WEAKNESS: Rudeus. »,
+rang « S » qui tombe comme un tampon à 12,35 s. Lignes d'écran, léger décalage rouge/bleu sur les kicks.
+
 ## Edit « crayon » (copie de la réf. 5) — `monter_crayon.py`
 
 Son de la réf. 5, 9 s. Images en couleur sur texture de papier, volets qui glissent (droite, puis vers le bas),
