@@ -30,11 +30,11 @@ PAROLES = [
     (3.10, 16, 1.0, [(3.10, 'and'), (3.63, 'and i'), (3.90, 'and i know'), (4.13, 'and i know i'), (4.33, 'and i know i do'),
                      (4.53, 'and i know i dooo'), (4.73, 'and i know i dooooo'), (4.97, 'and i know i doooooooo')]),
     (8.60, 24, 1.5, [(8.60, "i don't like me either")]),
-    (13.63, 19, 1.0, [(13.63, "i don't like me either")]),
-    (14.63, 19, 1.5, [(14.63, "i don't like me either")]),  # même image, cadrage plus serré (coupe sèche, pas de zoom animé)
+    (13.63, 13, 1.0, [(13.63, "i don't like me either")]),
+    (14.63, 18, 1.0, [(14.63, "i don't like me either")]),  # croquis aux tons blancs
 ]
 COMPTEUR = [5.30, 6.00, 6.67, 7.27, 7.93, 10.50, 11.07, 11.77, 12.50, 13.20, 15.80, 16.30, 16.97, 17.57, 18.17]
-IMAGES_COMPTEUR = [f'solo{n}.jpg' for n in (1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14)] + [22, 10]  # 13 personnages, puis Eris
+IMAGES_COMPTEUR = [f'solo{n}.jpg' for n in (1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14)] + [22, 15]  # 13 personnages, puis Eris
 PLANS = sorted([(t, 'paroles', i, z, s) for t, i, z, s in PAROLES] +
                [(t, 'compteur', i, 1.0, n + 1) for n, (t, i) in enumerate(zip(COMPTEUR, IMAGES_COMPTEUR))])
 DEBUTS = [p[0] for p in PLANS]
@@ -57,6 +57,18 @@ def charger(i, zoom):
     b = np.clip((np.asarray(petit, np.float32) - 170) / 85, 0, 1) * 255
     b = Image.fromarray(b.astype(np.uint8)).filter(ImageFilter.GaussianBlur(10)).resize((T, T), Image.BILINEAR)
     return a + np.asarray(b, np.float32) * .55  # lueur des zones claires
+
+
+# Éclairage : lumière chaude qui entre par le coin haut gauche, avec quelques rayons (fixe, pas de balayage).
+_yy, _xx = np.mgrid[0:T, 0:T].astype(np.float32)
+_d = np.hypot(_xx + T * .05, _yy + T * .08) / T
+_a = np.arctan2(_yy + T * .08, _xx + T * .05)
+_rayons = (.5 + .5 * np.sin(_a * 26)) ** 4 * np.clip(1 - _d / 1.1, 0, 1)
+LUMIERE = np.clip((np.exp(-_d / .38) * .85 + _rayons * .3)[..., None] * np.array([255, 214, 160], np.float32), 0, 255)
+
+
+def eclairage(img):
+    return 255 - (255 - img) * (255 - LUMIERE) / 255  # mode « superposition lumière »
 
 
 CACHE = {}
@@ -121,6 +133,7 @@ def rendu(n):
     img = image(i, zoom).copy()
     if genre == 'paroles':
         img = flou_radial(img, .35 * math.exp(-u / .1))  # flou seulement à l'entrée
+        if debut < 5.3: img = eclairage(img)  # les premières photos
         txt = [s for ts, s in info if ts <= t]
         if txt: img = boite(img, txt[-1], T // 2)
     else:
