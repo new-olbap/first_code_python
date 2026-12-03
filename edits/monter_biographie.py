@@ -89,9 +89,9 @@ def citation(texte, taille=112, serrage=.72):
     m = Image.new('L', (w, int(taille * 1.6)), 0)
     ImageDraw.Draw(m).text((40, m.height / 2), texte, font=f, fill=255, anchor='lm')
     m = m.resize((int(w * serrage), m.height), Image.LANCZOS)  # lettres resserrées
-    ombre = np.asarray(m.filter(ImageFilter.GaussianBlur(10)), np.float32) / 255
+    ombre = np.asarray(m.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(16)), np.float32) / 255
     net = np.asarray(m, np.float32) / 255
-    alpha = np.maximum(net, np.clip(ombre * 1.6, 0, 1) * .6)
+    alpha = np.maximum(net, np.clip(ombre * 2.5, 0, 1) * .85)
     rgb = net[..., None] * 255  # blanc sur ombre noire
     return np.dstack([rgb.repeat(3, 2), alpha * 255]).astype(np.float32)
 
