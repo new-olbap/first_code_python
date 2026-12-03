@@ -122,7 +122,13 @@ Chiffres mesurés : coupes détectées automatiquement (changement de plan), ima
 
 ---
 
-## Edit « fiche » (style inventé, texte façon jeu vidéo) — `monter_fiche.py`
+## Edit « mix » — `monter_mix.py`
+
+Enchaîne les passages des edits aimés sur la musique de la réf. 7 (16,5 s) : photos empilées N&B sauf rouge (0–2,3 s),
+ERIS lettre par lettre (2,3–4,2 s), drop : images lumineuses + citations serif en bas, puis liste qui défile (8,6–13 s),
+dictionnaire « Eris », carton noir « She came back for him. ».
+
+## Edit « fiche » — ❌ « pas fou », s'éloigne trop des styles aimés (style inventé, texte façon jeu vidéo) — `monter_fiche.py`
 
 Musique de la réf. 7 (drop à 4,23 s), 15 s. Écriture machine « ACCESSING FILE… », chargement en N&B, flash au drop,
 fiche d'Eris : photo qui change à chaque kick, stats qui se remplissent une par kick, traits, « WEAKNESS: Rudeus. »,
