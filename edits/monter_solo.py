@@ -3,7 +3,7 @@ compteur -1 … -15 où chaque image sort du blanc), avec Eris. Instants mesuré
 
     python3 edits/monter_solo.py sortie.mp4
 
-Médias dans edits/medias/ (non versionné) : edit1.jpg … edit24.jpg, solo1.jpg … solo14.jpg et solo.mp3 (le son de la réf. 1).
+Médias dans edits/medias/ (non versionné) : edit1.jpg … edit24.jpg, solo1.jpg … solo16.jpg et solo.mp3 (le son de la réf. 1).
 """
 import bisect, math, subprocess, sys
 from pathlib import Path
@@ -21,8 +21,7 @@ POLICE_WM = '/usr/share/fonts/opentype/inter/InterDisplay-ExtraBold.otf'
 # Centre du visage (x, y) de chaque image
 CENTRES = {1: (.5, .3), 2: (.5, .45), 4: (.5, .4), 5: (.4, .45), 6: (.5, .4), 7: (.5, .45), 8: (.5, .4), 9: (.5, .45),
            10: (.55, .38), 11: (.5, .45), 12: (.6, .25), 13: (.45, .2), 14: (.55, .4), 15: (.45, .5), 16: (.5, .3),
-           17: (.5, .3), 18: (.4, .3), 19: (.6, .35), 22: (.5, .35), 24: (.5, .3), 'solo10.jpg': (.45, .47), 21: (.75, .3)}
-ZOOM_COMPTEUR = {21: 2.0}
+           17: (.5, .3), 18: (.4, .3), 19: (.6, .35), 22: (.5, .35), 24: (.5, .3), 'solo10.jpg': (.45, .47), 'solo15.jpg': (.5, .3), 'solo16.jpg': (.5, .35)}
 
 # ---------- Plans : (début, image, zoom du cadrage, sous-titres [(instant, texte)] ou numéro du compteur) ----------
 PAROLES = [
@@ -36,9 +35,9 @@ PAROLES = [
     (18.83, 14, 1.0, [(18.83, "i don't like me either")]),  # dernier refrain : on revient au coucher de soleil du début
 ]
 COMPTEUR = [5.30, 6.00, 6.67, 7.27, 7.93, 10.50, 11.07, 11.77, 12.50, 13.20, 15.80, 16.30, 16.97, 17.57, 18.17]
-IMAGES_COMPTEUR = [f'solo{n}.jpg' for n in (1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14)] + [21, 'solo1.jpg']  # -14 Roxy (recadrée sur elle), -15 Guts en attendant une autre image  # 13 personnages, puis Eris
+IMAGES_COMPTEUR = [f'solo{n}.jpg' for n in (1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14)] + ['solo15.jpg', 'solo16.jpg']  # 13 personnages, puis Eris
 PLANS = sorted([(t, 'paroles', i, z, s) for t, i, z, s in PAROLES] +
-               [(t, 'compteur', i, ZOOM_COMPTEUR.get(i, 1.0), n + 1) for n, (t, i) in enumerate(zip(COMPTEUR, IMAGES_COMPTEUR))])
+               [(t, 'compteur', i, 1.0, n + 1) for n, (t, i) in enumerate(zip(COMPTEUR, IMAGES_COMPTEUR))])
 DEBUTS = [p[0] for p in PLANS]
 
 
