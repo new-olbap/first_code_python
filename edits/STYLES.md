@@ -122,6 +122,16 @@ Chiffres mesurés : coupes détectées automatiquement (changement de plan), ima
 
 ---
 
+## Edit « typo » (copie de la réf. 8) — `monter_typo.py` — « c'est incroyable »
+
+Son de la réf. 8 dans `edits/medias/typo.mp3`, format 16:9. Instants mesurés image par image sur l'original :
+photos N&B (sauf le rouge des cheveux) qui s'empilent sur fond gris (0–3,8 s), ERIS qui se construit lettre par lettre
+4 fois (3,9–7,2 s), phrase mot par mot alignée à droite (7,6–9,1 s), ERIS une dernière fois (9,5–10,7 s),
+phrase alignée à gauche (10,7 s → fin, tenue 1,5 s après la musique). Watermark gris foncé en haut à droite.
+
+**Leçon : copier fidèlement un edit de référence (structure + instants mesurés) marche bien mieux qu'inventer.**
+❌ Animer une image fixe (cheveux dans le vent par déformation) : abandonné, « rien ne bouge, que le visage ».
+
 ## Edit « biographie » (copie de la réf. 3) — `monter_biographie.py`
 
 L'utilisateur adore ce style : biographie, petits textes qui apparaissent, liste de points forts à gauche.
