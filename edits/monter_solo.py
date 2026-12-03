@@ -21,7 +21,8 @@ POLICE_WM = '/usr/share/fonts/opentype/inter/InterDisplay-ExtraBold.otf'
 # Centre du visage (x, y) de chaque image
 CENTRES = {1: (.5, .3), 2: (.5, .45), 4: (.5, .4), 5: (.4, .45), 6: (.5, .4), 7: (.5, .45), 8: (.5, .4), 9: (.5, .45),
            10: (.55, .38), 11: (.5, .45), 12: (.6, .25), 13: (.45, .2), 14: (.55, .4), 15: (.45, .5), 16: (.5, .3),
-           17: (.5, .3), 18: (.4, .3), 19: (.6, .35), 22: (.5, .35), 24: (.5, .3), 'solo10.jpg': (.45, .47)}
+           17: (.5, .3), 18: (.4, .3), 19: (.6, .35), 22: (.5, .35), 24: (.5, .3), 'solo10.jpg': (.45, .47), 21: (.75, .3)}
+ZOOM_COMPTEUR = {21: 2.0}
 
 # ---------- Plans : (début, image, zoom du cadrage, sous-titres [(instant, texte)] ou numéro du compteur) ----------
 PAROLES = [
@@ -35,9 +36,9 @@ PAROLES = [
     (18.83, 14, 1.0, [(18.83, "i don't like me either")]),  # dernier refrain : on revient au coucher de soleil du début
 ]
 COMPTEUR = [5.30, 6.00, 6.67, 7.27, 7.93, 10.50, 11.07, 11.77, 12.50, 13.20, 15.80, 16.30, 16.97, 17.57, 18.17]
-IMAGES_COMPTEUR = [f'solo{n}.jpg' for n in (1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14)] + [22, 15]  # 13 personnages, puis Eris
+IMAGES_COMPTEUR = [f'solo{n}.jpg' for n in (1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14)] + [21, 'solo1.jpg']  # -14 Roxy (recadrée sur elle), -15 Guts en attendant une autre image  # 13 personnages, puis Eris
 PLANS = sorted([(t, 'paroles', i, z, s) for t, i, z, s in PAROLES] +
-               [(t, 'compteur', i, 1.0, n + 1) for n, (t, i) in enumerate(zip(COMPTEUR, IMAGES_COMPTEUR))])
+               [(t, 'compteur', i, ZOOM_COMPTEUR.get(i, 1.0), n + 1) for n, (t, i) in enumerate(zip(COMPTEUR, IMAGES_COMPTEUR))])
 DEBUTS = [p[0] for p in PLANS]
 
 
@@ -50,7 +51,17 @@ def charger(i, zoom):
     x0 = min(max(fx * w - c / 2, 0), w - c)
     y0 = min(max(fy * h - c / 2, 0), h - c)
     a = np.asarray(im.resize((T, T), Image.LANCZOS, box=(x0, y0, x0 + c, y0 + c)), np.float32)
-    if i == 'solo10.jpg': return np.clip((a - 128) * 1.15 + 120, 0, 255)  # nuage de mots : net et plus sombre, pas délavé
+    if i == 'solo10.jpg':  # nuage de mots : couleurs vives, dégradé rouge → bleu, décalage rouge/bleu et lueur
+        lum = a.mean(2, keepdims=True)
+        a = lum + (a - lum) * 2.2
+        x = np.linspace(0, 1, T, dtype=np.float32)[None, :, None]
+        teinte = np.array([255, 120, 150], np.float32) * (1 - x) + np.array([120, 200, 255], np.float32) * x
+        encre = np.clip(1 - lum / 255, 0, 1) ** .8  # seulement sur les lettres
+        a = a * (1 - encre * .35) + teinte * encre * .35
+        a[..., 0] = np.roll(a[..., 0], 5, 1)
+        a[..., 2] = np.roll(a[..., 2], -5, 1)
+        flou = np.asarray(Image.fromarray(np.clip(255 - a, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(12)), np.float32)
+        return np.clip(a - flou * .25, 0, 255)  # lueur colorée autour des lettres
     a = a * .82 + 46  # noirs relevés, image délavée
     lum = a.mean(2, keepdims=True)
     a = lum + (a - lum) * 1.15
@@ -122,6 +133,7 @@ def rendu(n):
     img = image(i, zoom).copy()
     if genre == 'paroles':
         img = flou_radial(img, .35 * math.exp(-u / .1))  # flou seulement à l'entrée
+        if i == 'solo10.jpg': img = 255 - (255 - img) * (1 - math.exp(-u / .12))  # flash blanc à l'arrivée de « fiction »
         txt = [s for ts, s in info if ts <= t]
         if txt: img = boite(img, txt[-1], T // 2)
     else:
