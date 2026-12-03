@@ -210,7 +210,7 @@ def rendu(n):
 
     if genre in ('citation', 'liste'):
         img = lueur(cadre(i, 1.04))
-        if genre == 'citation': img = poser(img, CIT_1 if t < 2.0 else CIT_2, T // 2 - (CIT_1 if t < 2.0 else CIT_2).shape[1] // 2, int(T * .45))
+        if genre == 'citation': img = poser(img, CIT_1 if t < 2.0 else CIT_2, T // 2 - (CIT_1 if t < 2.0 else CIT_2).shape[1] // 2, int(T * .74))
         else: img = liste(img, t)
     elif genre == 'nuage':
         img = lueur(cadre(15, 1.0))  # Eris qui court
@@ -218,7 +218,7 @@ def rendu(n):
     elif genre in ('nuage2', 'carte'):
         # Eris de dos, « Run away...? »
         img = lueur(cadre(14, 1.0, fy=.5), .25)
-        img = poser(img, CIT_4, T // 2 - CIT_4.shape[1] // 2, int(T * .55))
+        img = poser(img, CIT_4, T // 2 - CIT_4.shape[1] // 2, int(T * .74))
         if genre == 'carte': img = poser(img, CARTE, 260, 300)
     elif genre == 'page':
         img = PAGE.copy()
