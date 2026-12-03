@@ -21,20 +21,20 @@ POLICE_WM = '/usr/share/fonts/opentype/inter/InterDisplay-ExtraBold.otf'
 # Centre du visage (x, y) de chaque image
 CENTRES = {1: (.5, .3), 2: (.5, .45), 4: (.5, .4), 5: (.4, .45), 6: (.5, .4), 7: (.5, .45), 8: (.5, .4), 9: (.5, .45),
            10: (.55, .38), 11: (.5, .45), 12: (.6, .25), 13: (.45, .2), 14: (.55, .4), 15: (.45, .5), 16: (.5, .3),
-           17: (.5, .3), 18: (.4, .3), 19: (.6, .35), 22: (.5, .35), 24: (.55, .25), 'solo10.jpg': (.45, .47)}
+           17: (.5, .3), 18: (.4, .3), 19: (.6, .35), 22: (.5, .35), 24: (.5, .3), 'solo10.jpg': (.45, .47)}
 
 # ---------- Plans : (début, image, zoom du cadrage, sous-titres [(instant, texte)] ou numéro du compteur) ----------
 PAROLES = [
-    (0.00, 15, 1.0, [(0.13, 'she'), (0.53, 'she says'), (0.97, 'she says i')]),
+    (0.00, 14, 1.0, [(0.13, 'she'), (0.53, 'she says'), (0.97, 'she says i')]),
     (1.13, 'solo10.jpg', 1.6, [(1.13, 'she says i solo'), (1.70, 'she says i solo fiction')]),
-    (3.10, 12, 1.0, [(3.10, 'and'), (3.63, 'and i'), (3.90, 'and i know'), (4.13, 'and i know i'), (4.33, 'and i know i do'),
+    (3.10, 16, 1.0, [(3.10, 'and'), (3.63, 'and i'), (3.90, 'and i know'), (4.13, 'and i know i'), (4.33, 'and i know i do'),
                      (4.53, 'and i know i dooo'), (4.73, 'and i know i dooooo'), (4.97, 'and i know i doooooooo')]),
-    (8.60, 10, 1.0, [(8.60, "i don't like me either")]),
+    (8.60, 24, 1.5, [(8.60, "i don't like me either")]),
     (13.63, 19, 1.0, [(13.63, "i don't like me either")]),
     (14.63, 19, 1.5, [(14.63, "i don't like me either")]),  # même image, cadrage plus serré (coupe sèche, pas de zoom animé)
 ]
 COMPTEUR = [5.30, 6.00, 6.67, 7.27, 7.93, 10.50, 11.07, 11.77, 12.50, 13.20, 15.80, 16.30, 16.97, 17.57, 18.17]
-IMAGES_COMPTEUR = [f'solo{n}.jpg' for n in (1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14)] + [22, 24]  # 13 personnages, puis Eris
+IMAGES_COMPTEUR = [f'solo{n}.jpg' for n in (1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14)] + [22, 10]  # 13 personnages, puis Eris
 PLANS = sorted([(t, 'paroles', i, z, s) for t, i, z, s in PAROLES] +
                [(t, 'compteur', i, 1.0, n + 1) for n, (t, i) in enumerate(zip(COMPTEUR, IMAGES_COMPTEUR))])
 DEBUTS = [p[0] for p in PLANS]
@@ -49,6 +49,7 @@ def charger(i, zoom):
     x0 = min(max(fx * w - c / 2, 0), w - c)
     y0 = min(max(fy * h - c / 2, 0), h - c)
     a = np.asarray(im.resize((T, T), Image.LANCZOS, box=(x0, y0, x0 + c, y0 + c)), np.float32)
+    if i == 'solo10.jpg': return np.clip((a - 128) * 1.15 + 120, 0, 255)  # nuage de mots : net et plus sombre, pas délavé
     a = a * .82 + 46  # noirs relevés, image délavée
     lum = a.mean(2, keepdims=True)
     a = lum + (a - lum) * 1.15
@@ -119,7 +120,7 @@ def rendu(n):
     u = t - debut
     img = image(i, zoom).copy()
     if genre == 'paroles':
-        img = flou_radial(img, (.18 if i == 12 else 0) + .35 * math.exp(-u / .1))  # gros flou à l'entrée ; « and i know » reste flou
+        img = flou_radial(img, .35 * math.exp(-u / .1))  # flou seulement à l'entrée
         txt = [s for ts, s in info if ts <= t]
         if txt: img = boite(img, txt[-1], T // 2)
     else:
