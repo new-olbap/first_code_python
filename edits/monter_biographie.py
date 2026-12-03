@@ -3,7 +3,7 @@ liste de points forts qui défile à gauche, carton final. Mêmes instants de co
 
     python3 edits/monter_biographie.py sortie.mp4
 
-Médias dans edits/medias/ (non versionné) : edit1.jpg … edit19.jpg et biographie.mp3 (le son de la réf. 3).
+Médias dans edits/medias/ (non versionné) : edit1.jpg … edit24.jpg et biographie.mp3 (le son de la réf. 3).
 """
 import bisect, math, subprocess, sys
 from pathlib import Path
@@ -24,12 +24,13 @@ SANS_GRAS = '/usr/share/fonts/opentype/inter/InterDisplay-ExtraBold.otf'
 IMAGES = [('edit1.jpg', .5, .3), ('edit2.jpg', .5, .45), ('edit3.jpg', .5, .2), ('edit4.jpg', .5, .4), ('edit5.jpg', .4, .45),
           ('edit6.jpg', .5, .4), ('edit7.jpg', .5, .45), ('edit8.jpg', .5, .4), ('edit9.jpg', .5, .45),
           ('edit10.jpg', .55, .38), ('edit11.jpg', .5, .45), ('edit12.jpg', .6, .25), ('edit13.jpg', .45, .2), ('edit14.jpg', .55, .4),
-          ('edit15.jpg', .45, .45), ('edit16.jpg', .5, .3), ('edit17.jpg', .5, .3), ('edit18.jpg', .4, .3), ('edit19.jpg', .6, .35)]
+          ('edit15.jpg', .45, .45), ('edit16.jpg', .5, .3), ('edit17.jpg', .5, .3), ('edit18.jpg', .4, .3), ('edit19.jpg', .6, .35),
+          ('edit20.jpg', .5, .22), ('edit21.jpg', .5, .35), ('edit22.jpg', .5, .35), ('edit23.jpg', .45, .25), ('edit24.jpg', .55, .25)]
 
 # ---------- Montage : (début, type de plan, image) aux instants de coupe mesurés sur l'original ----------
 LISTE_COUPES = [6.933, 7.3, 7.6, 7.867, 8.133, 8.533, 8.967, 9.433, 9.833, 10.033, 10.3, 10.7, 11.133, 11.5, 12.1, 12.433,
                 12.933, 13.367, 13.767, 14.2, 14.433, 14.767, 15.1, 15.6, 15.967]
-_ordre_liste = [13, 1, 18, 9, 7, 15, 0, 11, 4, 16, 8, 12, 5, 17, 3, 10, 6, 13, 18, 1, 15, 9, 0, 16, 11]
+_ordre_liste = [13, 1, 18, 9, 7, 15, 0, 11, 4, 16, 8, 12, 5, 17, 3, 10, 6, 19, 20, 21, 22, 23, 9, 0, 11]
 PLANS = ([(c, 'citation', i) for c, i in zip([0, .5, .967, 1.367, 1.767, 2.133, 2.6], [3, 18, 1, 11, 8, 16, 12])]
          + [(2.933, 'nuage', 15), (5.1, 'nuage2', 14), (6.0, 'carte', 14), (6.267, 'page', None), (6.467, 'dico', None)]
          + [(c, 'liste', i) for c, i in zip(LISTE_COUPES, _ordre_liste)]
