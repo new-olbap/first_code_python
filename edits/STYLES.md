@@ -122,7 +122,14 @@ Chiffres mesurés : coupes détectées automatiquement (changement de plan), ima
 
 ---
 
+## Edit « haters » (copie de la réf. 2) — `monter_haters.py`
+
+Mème de 7,9 s : « *Eris haters* » sur 6 images avec un faux commentaire anonyme chacune, puis les paroles mot par mot
+(« … and complain about Eris »), fondus enchaînés, nuage « fiction » en mode produit + « *mediatok slop sticker* ».
+
 ## Edit « BD » (copie de la réf. 6) — `monter_bd.py`
+
+❌ **N'a pas plu** (« ça rend pas très bien ») : le noir et blanc éteint les cheveux rouges d'Eris.
 
 Son de la réf. 6 dans `edits/medias/bd.mp3`, format carré, 12 s. 10 images en noir et blanc de BD très contrasté,
 alternance sombre / très clair, la même image passe en rouge et bleu nuit (8,13 s), sortie du noir à 10 s, fin au noir.
