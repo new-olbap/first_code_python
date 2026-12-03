@@ -122,7 +122,7 @@ Chiffres mesurés : coupes détectées automatiquement (changement de plan), ima
 
 ---
 
-## Edit « haters » (copie de la réf. 2) — `monter_haters.py`
+## Edit « haters » (copie de la réf. 2) — `monter_haters.py` — « très stylé »
 
 Mème de 7,9 s : « *Eris haters* » sur 6 images avec un faux commentaire anonyme chacune, puis les paroles mot par mot
 (« … and complain about Eris »), fondus enchaînés, nuage « fiction » en mode produit + « *mediatok slop sticker* ».
