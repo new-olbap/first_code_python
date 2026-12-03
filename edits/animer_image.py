@@ -34,15 +34,34 @@ def masque_cheveux(img):
     return np.asarray(m.resize((T, T), Image.BILINEAR), np.float32) / 255
 
 
+def flou(m, rayon):
+    return np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(rayon)), np.float32) / 255
+
+
+def morpho(m, filtres):
+    """Applique des MinFilter/MaxFilter à un masque 0..1 (travail en 270 px pour aller vite)."""
+    im = Image.fromarray((m * 255).astype(np.uint8)).resize((270, 270))
+    for fl in filtres: im = im.filter(fl)
+    return np.asarray(im.resize((T, T), Image.BILINEAR), np.float32) / 255
+
+
+def masque_peau(img):
+    """Peau claire d'anime : rouge > vert > bleu, mais sans le rouge vif des cheveux."""
+    r, g, b = img[..., 0], img[..., 1], img[..., 2]
+    peau = (r > 140) & (g > .62 * r) & (g < .97 * r) & (b > .5 * r) & (b < .95 * r) & (r - b > 10)
+    return peau.astype(np.float32)
+
+
 def preparer_vent(img, sens=1.):
     """Calcule une fois ce qui ne dépend pas du temps."""
     m = masque_cheveux(img)
-    # Plus on s'éloigne du centre de la masse de cheveux (≈ la tête), plus ça bouge : les pointes flottent, la racine tient.
+    # Le « cœur » des cheveux (parties épaisses) survit à une érosion ; les mèches fines (pointes, frange) disparaissent.
+    coeur = morpho(m, [ImageFilter.MinFilter(9), ImageFilter.MaxFilter(11)])
+    pointes = np.clip(m - coeur, 0, 1)
+    # Le visage ne bouge jamais : peau + large marge autour (les yeux et la bouche sont dedans).
+    protege = flou(morpho(masque_peau(img), [ImageFilter.MinFilter(3), ImageFilter.MaxFilter(15)]), 6)
+    ampl = np.clip(flou(pointes, 5) * 2.2, 0, 1) * (1 - np.clip(protege * 1.5, 0, 1))
     yy, xx = np.mgrid[0:T, 0:T].astype(np.float32)
-    poids = m.sum() + 1e-6
-    cy, cx = (yy * m).sum() / poids, (xx * m).sum() / poids
-    loin = np.clip(np.hypot(xx - cx, (yy - cy) * 1.2) / (T * .45), 0, 1)
-    ampl = m * (.25 + .75 * loin)
     return dict(img=img, ampl=ampl, xx=xx, yy=yy, sens=sens)
 
 
@@ -50,8 +69,8 @@ def vent(p, t, force=1.):
     """Image à l'instant t : on lit chaque pixel un peu plus loin, selon des ondes qui avancent."""
     xx, yy, a = p['xx'], p['yy'], p['ampl'] * force
     phase = yy / 95 + xx / 260 - t * 2.6 * p['sens']
-    dx = a * (14 * np.sin(phase) + 6 * np.sin(phase * 2.3 + 1.7))
-    dy = a * (7 * np.sin(phase * .8 + .9))
+    dx = a * (16 * np.sin(phase) + 7 * np.sin(phase * 2.3 + 1.7))
+    dy = a * (8 * np.sin(phase * .8 + .9))
     rafale = .75 + .25 * math.sin(t * 1.3)  # le vent forcit et faiblit
     sx = np.clip(xx - dx * rafale, 0, T - 1.001)
     sy = np.clip(yy - dy * rafale, 0, T - 1.001)
