@@ -101,6 +101,20 @@ CIT_3, CIT_4 = citation('“There’s nowhere left to run”', 118), citation('�
 CIT_FIN = citation('Wild ≠ heartless', 104, .8)
 
 
+def watermark(texte):
+    """Pseudo en petit, blanc semi-transparent avec une légère ombre (en haut à droite : la liste défile à gauche et les boutons TikTok sont en bas)."""
+    f = ImageFont.truetype(SANS_GRAS, 34)
+    m = Image.new('L', (int(f.getlength(texte)) + 40, 70), 0)
+    ImageDraw.Draw(m).text((20, 35), texte, font=f, fill=255, anchor='lm')
+    net = np.asarray(m, np.float32) / 255
+    ombre = np.asarray(m.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(3)), np.float32) / 255
+    alpha = np.maximum(net * .75, np.clip(ombre * 1.5, 0, 1) * .45)
+    return np.dstack([np.repeat(net[..., None] * 255, 3, 2), alpha * 255]).astype(np.float32)
+
+
+WATERMARK = watermark('@xefixx')
+
+
 
 
 def petite_carte():
@@ -228,6 +242,7 @@ def rendu(n):
         img = np.zeros((T, T, 3), np.float32)
         img = poser(img, CIT_FIN, T // 2 - CIT_FIN.shape[1] // 2, T // 2 - CIT_FIN.shape[0] // 2)
 
+    img = poser(img, WATERMARK, T - WATERMARK.shape[1] - 24, 24)
     img += np.repeat(np.repeat(np.random.default_rng(n).normal(0, 3, (T // 2, T // 2, 1)), 2, 0), 2, 1).astype(np.float32)
     if t > FIN - .1: img *= max(0, (FIN - t) / .1)
     return np.clip(img, 0, 255).astype(np.uint8).tobytes()
