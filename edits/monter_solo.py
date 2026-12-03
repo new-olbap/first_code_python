@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 MEDIAS = Path(__file__).parent / 'medias'
 SON = MEDIAS / 'solo.mp3'
 SORTIE = sys.argv[1] if len(sys.argv) > 1 else 'solo.mp4'
-T, FPS, FIN = 1080, 30, 19.0
+T, FPS, FIN = 1080, 30, 20.6  # toute la musique (le reste de la vidéo d'origine n'est que l'écran de fin TikTok)
 POLICE = '/usr/share/fonts/opentype/inter/Inter-SemiBold.otf'
 POLICE_WM = '/usr/share/fonts/opentype/inter/InterDisplay-ExtraBold.otf'
 
@@ -32,6 +32,7 @@ PAROLES = [
     (8.60, 24, 1.5, [(8.60, "i don't like me either")]),
     (13.63, 13, 1.0, [(13.63, "i don't like me either")]),
     (14.63, 18, 1.0, [(14.63, "i don't like me either")]),  # croquis aux tons blancs
+    (18.83, 14, 1.0, [(18.83, "i don't like me either")]),  # dernier refrain : on revient au coucher de soleil du début
 ]
 COMPTEUR = [5.30, 6.00, 6.67, 7.27, 7.93, 10.50, 11.07, 11.77, 12.50, 13.20, 15.80, 16.30, 16.97, 17.57, 18.17]
 IMAGES_COMPTEUR = [f'solo{n}.jpg' for n in (1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14)] + [22, 15]  # 13 personnages, puis Eris
@@ -57,18 +58,6 @@ def charger(i, zoom):
     b = np.clip((np.asarray(petit, np.float32) - 170) / 85, 0, 1) * 255
     b = Image.fromarray(b.astype(np.uint8)).filter(ImageFilter.GaussianBlur(10)).resize((T, T), Image.BILINEAR)
     return a + np.asarray(b, np.float32) * .55  # lueur des zones claires
-
-
-# Éclairage : lumière chaude qui entre par le coin haut gauche, avec quelques rayons (fixe, pas de balayage).
-_yy, _xx = np.mgrid[0:T, 0:T].astype(np.float32)
-_d = np.hypot(_xx + T * .05, _yy + T * .08) / T
-_a = np.arctan2(_yy + T * .08, _xx + T * .05)
-_rayons = (.5 + .5 * np.sin(_a * 26)) ** 4 * np.clip(1 - _d / 1.1, 0, 1)
-LUMIERE = np.clip((np.exp(-_d / .38) * .85 + _rayons * .3)[..., None] * np.array([255, 214, 160], np.float32), 0, 255)
-
-
-def eclairage(img):
-    return 255 - (255 - img) * (255 - LUMIERE) / 255  # mode « superposition lumière »
 
 
 CACHE = {}
@@ -133,7 +122,6 @@ def rendu(n):
     img = image(i, zoom).copy()
     if genre == 'paroles':
         img = flou_radial(img, .35 * math.exp(-u / .1))  # flou seulement à l'entrée
-        if debut < 5.3: img = eclairage(img)  # les premières photos
         txt = [s for ts, s in info if ts <= t]
         if txt: img = boite(img, txt[-1], T // 2)
     else:
