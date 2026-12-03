@@ -14,7 +14,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 MEDIAS = Path(__file__).parent / 'medias'
 SON = MEDIAS / 'biographie.mp3'
 SORTIE = sys.argv[1] if len(sys.argv) > 1 else 'biographie.mp4'
-T, FPS, FIN = 1080, 60, 16.45
+T, FPS, FIN = 1080, 60, 18.7
+FIN_MUSIQUE = 16.45  # le son s'arrête ici ; le carton final reste ensuite à l'écran
 SERIF = '/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf'
 SERIF_IT = '/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf'
 SERIF_GRAS = '/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf'
@@ -30,7 +31,7 @@ IMAGES = [('edit1.jpg', .5, .3), ('edit2.jpg', .5, .45), ('edit3.jpg', .5, .2), 
 # ---------- Montage : (début, type de plan, image) aux instants de coupe mesurés sur l'original ----------
 LISTE_COUPES = [6.933, 7.3, 7.6, 7.867, 8.133, 8.533, 8.967, 9.433, 9.833, 10.033, 10.3, 10.7, 11.133, 11.5, 12.1, 12.433,
                 12.933, 13.367, 13.767, 14.2, 14.433, 14.767, 15.1, 15.6, 15.967]
-_ordre_liste = [13, 1, 18, 9, 7, 15, 0, 11, 4, 16, 8, 12, 5, 17, 3, 10, 6, 19, 20, 21, 22, 23, 9, 0, 11]
+_ordre_liste = [13, 0, 9, 19, 7, 21, 4, 17, 2, 22, 5, 10, 20, 6, 23, 13, 0, 9, 19, 7, 21, 4, 17, 22, 5]
 PLANS = ([(c, 'citation', i) for c, i in zip([0, .5, .967, 1.367, 1.767, 2.133, 2.6], [3, 18, 1, 11, 8, 16, 12])]
          + [(2.933, 'nuage', 15), (5.1, 'nuage2', 14), (6.0, 'carte', 14), (6.267, 'page', None), (6.467, 'dico', None)]
          + [(c, 'liste', i) for c, i in zip(LISTE_COUPES, _ordre_liste)]
@@ -202,7 +203,7 @@ for _i, _p in enumerate(POINTS):
     ImageDraw.Draw(LISTE).text((0, _y), f'{_i + 1}. {_p}', font=_fl, fill=255)
     _y += 48
 LISTE_OMBRE = LISTE.filter(ImageFilter.GaussianBlur(4))
-VITESSE = (_y - T * .55) / (FIN - .25 - LISTE_COUPES[0])  # toute la liste défile jusqu'à la fin
+VITESSE = (_y - T * .55) / (FIN_MUSIQUE - .25 - LISTE_COUPES[0])  # toute la liste défile jusqu'à la fin
 
 
 def liste(img, t):
@@ -245,13 +246,13 @@ def rendu(n):
 
     img = poser(img, WATERMARK, T - WATERMARK.shape[1] - 24, 24)
     img += np.repeat(np.repeat(np.random.default_rng(n).normal(0, 3, (T // 2, T // 2, 1)), 2, 0), 2, 1).astype(np.float32)
-    if t > FIN - .1: img *= max(0, (FIN - t) / .1)
+    if t > FIN - .4: img *= max(0, (FIN - t) / .4)
     return np.clip(img, 0, 255).astype(np.uint8).tobytes()
 
 
 if __name__ == '__main__':
     ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{T}x{T}', '-r', str(FPS), '-i', '-',
-                           '-i', str(SON), '-map', '0:v', '-map', '1:a', '-af', f'atrim=0:{FIN},afade=t=out:st={FIN - .15:.2f}:d=0.15',
+                           '-i', str(SON), '-map', '0:v', '-map', '1:a', '-af', f'atrim=0:{FIN_MUSIQUE},afade=t=out:st={FIN_MUSIQUE - .15:.2f}:d=0.15,apad',
                            '-c:v', 'libx264', '-crf', '20', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k',
                            '-movflags', '+faststart', '-t', str(FIN), SORTIE], stdin=subprocess.PIPE)
     with Pool(4) as pool:
