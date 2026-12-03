@@ -3,7 +3,7 @@ compteur -1 … -15 où chaque image sort du blanc), avec Eris. Instants mesuré
 
     python3 edits/monter_solo.py sortie.mp4
 
-Médias dans edits/medias/ (non versionné) : edit1.jpg … edit24.jpg et solo.mp3 (le son de la réf. 1).
+Médias dans edits/medias/ (non versionné) : edit1.jpg … edit24.jpg, solo1.jpg … solo14.jpg et solo.mp3 (le son de la réf. 1).
 """
 import bisect, math, subprocess, sys
 from pathlib import Path
@@ -21,12 +21,12 @@ POLICE_WM = '/usr/share/fonts/opentype/inter/InterDisplay-ExtraBold.otf'
 # Centre du visage (x, y) de chaque image
 CENTRES = {1: (.5, .3), 2: (.5, .45), 4: (.5, .4), 5: (.4, .45), 6: (.5, .4), 7: (.5, .45), 8: (.5, .4), 9: (.5, .45),
            10: (.55, .38), 11: (.5, .45), 12: (.6, .25), 13: (.45, .2), 14: (.55, .4), 15: (.45, .5), 16: (.5, .3),
-           17: (.5, .3), 18: (.4, .3), 19: (.6, .35), 22: (.5, .35), 24: (.55, .25)}
+           17: (.5, .3), 18: (.4, .3), 19: (.6, .35), 22: (.5, .35), 24: (.55, .25), 'solo10.jpg': (.45, .47)}
 
 # ---------- Plans : (début, image, zoom du cadrage, sous-titres [(instant, texte)] ou numéro du compteur) ----------
 PAROLES = [
     (0.00, 15, 1.0, [(0.13, 'she'), (0.53, 'she says'), (0.97, 'she says i')]),
-    (1.13, 16, 1.0, [(1.13, 'she says i solo'), (1.70, 'she says i solo fiction')]),
+    (1.13, 'solo10.jpg', 1.6, [(1.13, 'she says i solo'), (1.70, 'she says i solo fiction')]),
     (3.10, 12, 1.0, [(3.10, 'and'), (3.63, 'and i'), (3.90, 'and i know'), (4.13, 'and i know i'), (4.33, 'and i know i do'),
                      (4.53, 'and i know i dooo'), (4.73, 'and i know i dooooo'), (4.97, 'and i know i doooooooo')]),
     (8.60, 10, 1.0, [(8.60, "i don't like me either")]),
@@ -34,7 +34,7 @@ PAROLES = [
     (14.63, 19, 1.5, [(14.63, "i don't like me either")]),  # même image, cadrage plus serré (coupe sèche, pas de zoom animé)
 ]
 COMPTEUR = [5.30, 6.00, 6.67, 7.27, 7.93, 10.50, 11.07, 11.77, 12.50, 13.20, 15.80, 16.30, 16.97, 17.57, 18.17]
-IMAGES_COMPTEUR = [1, 2, 4, 5, 6, 7, 8, 9, 11, 13, 14, 17, 18, 22, 24]
+IMAGES_COMPTEUR = [f'solo{n}.jpg' for n in (1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14)] + [22, 24]  # 13 personnages, puis Eris
 PLANS = sorted([(t, 'paroles', i, z, s) for t, i, z, s in PAROLES] +
                [(t, 'compteur', i, 1.0, n + 1) for n, (t, i) in enumerate(zip(COMPTEUR, IMAGES_COMPTEUR))])
 DEBUTS = [p[0] for p in PLANS]
@@ -42,8 +42,8 @@ DEBUTS = [p[0] for p in PLANS]
 
 # ---------- Rendu des images : très lumineux, blancs qui bavent (comme l'original) ----------
 def charger(i, zoom):
-    im = Image.open(MEDIAS / f'edit{i}.jpg').convert('RGB')
-    fx, fy = CENTRES[i]
+    im = Image.open(MEDIAS / (i if isinstance(i, str) else f'edit{i}.jpg')).convert('RGB')
+    fx, fy = CENTRES.get(i, (.5, .4))
     w, h = im.size
     c = min(w, h) / zoom
     x0 = min(max(fx * w - c / 2, 0), w - c)
