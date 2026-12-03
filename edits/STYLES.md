@@ -122,6 +122,11 @@ Chiffres mesurés : coupes détectées automatiquement (changement de plan), ima
 
 ---
 
+## Edit « BD » (copie de la réf. 6) — `monter_bd.py`
+
+Son de la réf. 6 dans `edits/medias/bd.mp3`, format carré, 12 s. 10 images en noir et blanc de BD très contrasté,
+alternance sombre / très clair, la même image passe en rouge et bleu nuit (8,13 s), sortie du noir à 10 s, fin au noir.
+
 ## Edit « solo » (copie de la réf. 1) — `monter_solo.py`
 
 Son de la réf. 1 dans `edits/medias/solo.mp3`, format carré, 19 s. Images délavées et lumineuses, sous-titres des
