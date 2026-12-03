@@ -122,6 +122,12 @@ Chiffres mesurés : coupes détectées automatiquement (changement de plan), ima
 
 ---
 
+## Edit « solo » (copie de la réf. 1) — `monter_solo.py`
+
+Son de la réf. 1 dans `edits/medias/solo.mp3`, format carré, 19 s. Images délavées et lumineuses, sous-titres des
+paroles mot par mot dans une boîte noire, compteur -1 … -15 où chaque image sort du blanc. Nuage de mots de l'original
+remplacé par une image (le nuage n'avait pas plu), aucun zoom animé.
+
 ## Edit « typo » (copie de la réf. 8) — `monter_typo.py` — « c'est incroyable »
 
 Son de la réf. 8 dans `edits/medias/typo.mp3`, format 16:9. Instants mesurés image par image sur l'original :
