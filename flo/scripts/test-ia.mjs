@@ -49,11 +49,23 @@ const out = readIa(JSON.stringify({ mails: [
 ] }), mails, "2026-12-01");
 assert.equal(out.length, 2);
 assert.deepEqual(out[0], { id: "INBOX:1", kind: "demande", first: "Julie", last: null, email: "julie@example.com", phone: "06 12 34 56 78",
-  address: "8 rue X", appareil: null, resume: "Fuite sous la chaudière.", a_repondre: true, entretien: false, done_on: null });
+  address: "8 rue X", appareil: null, resume: "Fuite sous la chaudière.", a_repondre: true, entretien: false, done_on: null, objet: null, amount_cents: null });
 assert.equal(out[1].phone, null, "téléphone invalide gardé");
 assert.equal(out[1].a_repondre, false, "« oui » pris pour true");
 assert.equal(out[1].done_on, "2026-01-12");
 assert.equal(readIa(JSON.stringify({ mails: [{ id: "INBOX:1", type: "intervention", date_intervention: "2027-05-01" }] }), mails, "2026-12-01")[0].done_on, null, "date future gardée");
+// Devis envoyé : objet et montant (texte « 1 450,50 € » ou nombre) ; pas de montant pour une demande
+const dv = readIa(JSON.stringify({ mails: [
+  { id: "Sent:7", type: "devis", email: "paul@example.com", objet: "Remplacement chauffe-eau 200 L", montant: "1 450,50 €" },
+  { id: "INBOX:1", type: "demande", montant: 99, objet: "x" },
+] }), mails, "2026-12-01");
+assert.equal(dv[0].kind, "devis");
+assert.equal(dv[0].objet, "Remplacement chauffe-eau 200 L");
+assert.equal(dv[0].amount_cents, 145050);
+assert.equal(dv[1].amount_cents, null, "montant gardé pour une demande");
+assert.equal(dv[1].objet, null);
+assert.equal(readIa(JSON.stringify({ mails: [{ id: "Sent:7", type: "devis", montant: 980 }] }), mails)[0].amount_cents, 98000);
+assert.equal(readIa(JSON.stringify({ mails: [{ id: "Sent:7", type: "devis", montant: -5 }] }), mails)[0].amount_cents, null);
 assert.deepEqual(readIa("pas du JSON", mails), []);
 assert.deepEqual(readIa('{"mails": "non"}', mails), []);
 

@@ -56,10 +56,11 @@ export async function searchUids(c: ImapFlow, folder: string, since: Date) {
   try { return ((await c.search({ since }, { uid: true })) || []) as number[]; } finally { lock.release(); }
 }
 
-// A-t-on déjà écrit à ce client depuis cette date ? (alors la demande n'attend plus de réponse)
-export async function repliedSince(c: ImapFlow, sent: string, to: string, since: Date) {
-  const lock = await c.getMailboxLock(sent, { readOnly: true });
-  try { return (((await c.search({ to, since }, { uid: true })) || []) as number[]).length > 0; } finally { lock.release(); }
+// Un e-mail échangé avec ce client depuis cette date ? Dans Envoyés avec { to } : la demande a eu sa réponse ;
+// dans la réception avec { from } : le client a répondu au devis.
+export async function mailedSince(c: ImapFlow, folder: string, who: { to: string } | { from: string }, since: Date) {
+  const lock = await c.getMailboxLock(folder, { readOnly: true });
+  try { return (((await c.search({ ...who, since }, { uid: true })) || []) as number[]).length > 0; } finally { lock.release(); }
 }
 
 export type Fetched = MailIn & { messageId: string | null; fromAddress: string | null; at: Date | null };
@@ -85,6 +86,7 @@ export async function readMails(c: ImapFlow, folder: string, uids: number[]): Pr
         at: at && !Number.isNaN(at.getTime()) ? at : null,
         subject: (p?.subject ?? m.envelope?.subject ?? "").slice(0, 200),
         text: (p?.text?.trim() ? p.text : htmlToText(p?.html ?? "")).slice(0, 20_000),
+        pieces_jointes: (p?.attachments ?? []).map((a) => a.filename ?? "").filter(Boolean).slice(0, 5).map((f) => f.slice(0, 80)),
       });
     }
   } finally { lock.release(); }
