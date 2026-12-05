@@ -31,15 +31,26 @@ const doneCheck = (c: ImapFlow, sent: string | null): Done => async (m, o) => {
 // Résultats de l'IA → lignes pour mail_import (base). Une demande ne reste « à traiter » que si elle est reçue, récente et
 // sans réponse ; un devis ne compte que s'il est envoyé par l'artisan (pas un devis de fournisseur reçu).
 // contacts : chaque e-mail reçu règle les devis en attente de son expéditeur (tri continu).
+// Nom affiché à côté de l'adresse du client (« Léa Rey <lea@…> »), quand l'IA n'a pas trouvé de nom dans le texte.
+export function displayName(header: string, email: string | null) {
+  const part = email ? header.split(",").find((x) => x.toLowerCase().includes(email)) : undefined;
+  const n = part?.replace(/<[^>]*>/g, "").replace(/["']/g, "").trim();
+  if (!n || n.includes("@")) return { first: null, last: null };
+  const w = n.split(/\s+/).slice(0, 4);
+  return w.length > 1 ? { first: w[0].slice(0, 80), last: w.slice(1).join(" ").slice(0, 80) } : { first: null, last: w[0].slice(0, 80) };
+}
+
 async function items(mails: Fetched[], out: MailOut[], done: Done, contacts = false) {
   const byId = new Map(mails.map((m) => [m.id, m]));
   const rows = await Promise.all(out.map(async (o) => {
     const m = byId.get(o.id)!, inbox = m.id.startsWith("INBOX:");
     if (o.kind === "autre" || (o.kind === "devis" && inbox)) return null;
     const recent = !!m.at && Date.now() - m.at.getTime() < 60 * 864e5;
+    const email = o.email ?? (o.kind === "demande" ? m.fromAddress : null);
+    const shown = o.first || o.last ? { first: o.first, last: o.last } : displayName(inbox ? m.from : m.to, email);
     return {
       message_id: m.messageId ?? `${m.id}:${m.date}`, date: m.at?.toISOString() ?? null, kind: o.kind,
-      email: o.email ?? (o.kind === "demande" ? m.fromAddress : null), phone: o.phone, first: o.first, last: o.last,
+      email, phone: o.phone, first: shown.first, last: shown.last,
       address: o.address, appareil: o.appareil, resume: o.resume, entretien: o.entretien, done_on: o.done_on,
       objet: o.objet, amount_cents: o.amount_cents,
       a_repondre: o.kind === "demande" && inbox && o.a_repondre && recent && !(await done(m, o)),
