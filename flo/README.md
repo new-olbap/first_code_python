@@ -147,3 +147,11 @@ Flo ne garde pas les e-mails, seulement ce qui en sort. Le mot de passe est chif
 2. **Vercel** : `MAIL_SECRET_KEY` (la clé de l'étape 1 : la changer rend les mots de passe enregistrés illisibles), `IA_API_KEY` (la clé du fournisseur d'IA), puis Redeploy. Facultatif : `IA_API_URL` (par défaut `https://api.deepseek.com` ; Mistral : `https://api.mistral.ai/v1`) et `IA_MODEL` (par défaut `deepseek-flash` ; Mistral : par ex. `mistral-small-latest`).
 
 Sans ces deux variables, la section n'apparaît pas. Le fournisseur d'IA est affiché à l'artisan avant qu'il connecte sa boîte : les e-mails contiennent les données de ses clients (RGPD), préférer un fournisseur hébergé en Europe pour de vrais clients.
+
+## Devis sans réponse, résultat du rattrapage nom par nom (migration 0019)
+
+- **Devis sans réponse** : l'IA repère dans les e-mails envoyés les devis de l'artisan (objet, montant). Si le client n'a pas répondu depuis (aucun e-mail reçu de lui) et qu'aucun rendez-vous n'a été pris, le devis arrive dans **À relancer › Devis sans réponse** après 7 jours (jusqu'à 120 jours), avec le message de relance déjà écrit. Bouton « C'est réglé » pour le sortir de la liste. Un devis reçu d'un fournisseur n'est jamais compté.
+- **Tri continu** : le dossier Envoyés est lu lui aussi (nouveaux devis), et chaque e-mail reçu d'un client règle ses devis en attente.
+- **Fin du rattrapage** : la page `/parametres/boite-mail` liste ce qui a été trouvé, nom par nom (demandes à traiter, devis sans réponse, entretiens retrouvés, nouvelles fiches), chaque ligne menant à la fiche ou à la page où le traiter.
+
+Supabase > **SQL Editor** : exécuter `supabase/migrations/0019_devis_sans_reponse.sql`, puis le test `supabase/tests/ia_devis.sql`. Rien à changer dans Vercel. Pour retrouver les devis d'une boîte déjà connectée : bouton « Refaire le rattrapage » en bas de `/parametres/boite-mail` (rien n'est créé en double).

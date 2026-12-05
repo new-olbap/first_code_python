@@ -1,38 +1,76 @@
 // L'IA lit la boîte mail : rattrapage des 18 derniers mois (par étapes), puis les nouveaux e-mails au fil de l'eau.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { analyseMails, iaReady, type MailOut } from "./ia";
-import { readMails, repliedSince, searchUids, sentFolder, withMailbox, imapError, type Fetched } from "./imap";
+import { readMails, mailedSince, searchUids, sentFolder, withMailbox, imapError, type Fetched } from "./imap";
+import type { ImapFlow } from "imapflow";
 import { canSeal, unseal } from "./secret-box";
 
 export type MailAccount = {
   id: string; organization_id: string; email: string; host: string; secret: string;
-  inbox_uid: number | null; uid_validity: number | null; backfill: Backfill | null; last_sync: string | null; last_error: string | null;
+  inbox_uid: number | null; uid_validity: number | null; sent_uid: number | null; sent_validity: number | null;
+  backfill: Backfill | null; last_sync: string | null; last_error: string | null;
 };
-export type Found = { clients: number; demandes: number; entretiens: number };
-export type Backfill = { todo: [string, number[]][]; total: number; done: number; found: Found };
+export type Found = { clients: number; demandes: number; entretiens: number; devis: number };
+export type Backfill = { todo: [string, number[]][]; total: number; done: number; found: Found; started_at?: string };
 
 export const mailReady = () => iaReady() && canSeal();
 const MONTHS = 18, MAX = 3000, STEP = 32, BUDGET = 25_000;
+const EMPTY: Found = { clients: 0, demandes: 0, entretiens: 0, devis: 0 };
 const chunks = <T,>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
 const box = (a: MailAccount) => ({ host: a.host, email: a.email, password: unseal(a.secret) });
+const failure = (e: unknown) => (e instanceof Error && /IA|crédit|Enregistrement/.test(e.message) ? e.message : imapError(e));
 
-// Résultats de l'IA → lignes pour mail_import (base). Une demande ne reste « à traiter » que si elle est récente et sans réponse.
-async function items(mails: Fetched[], out: MailOut[], replied: (m: Fetched, o: MailOut) => Promise<boolean>) {
+// Déjà réglé ? Demande reçue : l'artisan a écrit au client depuis. Devis envoyé : le client a répondu depuis.
+type Done = (m: Fetched, o: MailOut) => Promise<boolean>;
+const doneCheck = (c: ImapFlow, sent: string | null): Done => async (m, o) => {
+  if (!o.email || !m.at) return false;
+  if (o.kind === "devis") return mailedSince(c, "INBOX", { from: o.email }, m.at);
+  return !!sent && mailedSince(c, sent, { to: o.email }, m.at);
+};
+
+// Résultats de l'IA → lignes pour mail_import (base). Une demande ne reste « à traiter » que si elle est reçue, récente et
+// sans réponse ; un devis ne compte que s'il est envoyé par l'artisan (pas un devis de fournisseur reçu).
+// contacts : chaque e-mail reçu règle les devis en attente de son expéditeur (tri continu).
+async function items(mails: Fetched[], out: MailOut[], done: Done, contacts = false) {
   const byId = new Map(mails.map((m) => [m.id, m]));
-  return Promise.all(out.filter((o) => o.kind !== "autre").map(async (o) => {
-    const m = byId.get(o.id)!;
+  const rows = await Promise.all(out.map(async (o) => {
+    const m = byId.get(o.id)!, inbox = m.id.startsWith("INBOX:");
+    if (o.kind === "autre" || (o.kind === "devis" && inbox)) return null;
     const recent = !!m.at && Date.now() - m.at.getTime() < 60 * 864e5;
     return {
       message_id: m.messageId ?? `${m.id}:${m.date}`, date: m.at?.toISOString() ?? null, kind: o.kind,
       email: o.email ?? (o.kind === "demande" ? m.fromAddress : null), phone: o.phone, first: o.first, last: o.last,
       address: o.address, appareil: o.appareil, resume: o.resume, entretien: o.entretien, done_on: o.done_on,
-      a_repondre: o.kind === "demande" && o.a_repondre && recent && !(await replied(m, o)),
+      objet: o.objet, amount_cents: o.amount_cents,
+      a_repondre: o.kind === "demande" && inbox && o.a_repondre && recent && !(await done(m, o)),
+      answered: o.kind === "devis" && (await done(m, o)),
     };
   }));
+  const seen = contacts ? mails.filter((m) => m.id.startsWith("INBOX:") && m.fromAddress)
+    .map((m) => ({ message_id: `${m.messageId ?? m.id}#contact`, date: m.at?.toISOString() ?? null, kind: "contact", email: m.fromAddress })) : [];
+  return [...rows.filter((r) => r !== null), ...seen];
 }
 
 async function analyse(mails: Fetched[], artisan: string) {
   return (await Promise.all(chunks(mails, 8).map((c) => analyseMails(c, artisan)))).flat();
+}
+
+async function save(sb: SupabaseClient, org: string, rows: unknown[]) {
+  if (!rows.length) return EMPTY;
+  const { data, error } = await sb.rpc("mail_import", { p_org: org, p_items: rows });
+  if (error) throw new Error(`Enregistrement impossible (${error.message.slice(0, 150)}).`);
+  return data as Found;
+}
+
+// Position actuelle d'un dossier (dernier e-mail, numérotation), et les e-mails arrivés depuis `last` (30 au plus).
+async function folderNews(c: ImapFlow, folder: string, last: number | null, validity: number | null) {
+  const lock = await c.getMailboxLock(folder, { readOnly: true });
+  try {
+    const mb = c.mailbox as { uidValidity: bigint; uidNext: number }, v = Number(mb.uidValidity), top = mb.uidNext - 1;
+    if (last == null || validity !== v) return { uids: [] as number[], uid: top, validity: v };
+    const uids = (((await c.search({ uid: `${last + 1}:*` }, { uid: true })) || []) as number[]).filter((u) => u > last).sort((x, y) => x - y).slice(0, 30);
+    return { uids, uid: uids.length ? uids[uids.length - 1] : last, validity: v };
+  } finally { lock.release(); }
 }
 
 // Une étape du rattrapage (25 secondes de travail au plus) ; la page la relance jusqu'à la fin.
@@ -43,32 +81,24 @@ export async function backfillStep(sb: SupabaseClient, acc: MailAccount, artisan
     b = await withMailbox(box(acc), async (c) => {
       const sent = await sentFolder(c);
       let st = b;
-      if (!st) { // La liste à lire : réception + envoyés (factures, attestations), les plus récents d'abord.
+      if (!st) { // La liste à lire : réception + envoyés (factures, devis), les plus récents d'abord.
         const since = new Date(); since.setMonth(since.getMonth() - MONTHS);
         const folders = ["INBOX", ...(sent ? [sent] : [])];
         const todo: [string, number[]][] = [];
         for (const f of folders) todo.push([f, (await searchUids(c, f, since)).sort((x, y) => y - x).slice(0, MAX / folders.length)]);
         // Le tri continu reprendra juste après les e-mails du rattrapage : aucun e-mail arrivé entre-temps n'est sauté.
-        const lock = await c.getMailboxLock("INBOX", { readOnly: true });
-        try {
-          const mb = c.mailbox as { uidValidity: bigint; uidNext: number };
-          pos = { inbox_uid: mb.uidNext - 1, uid_validity: Number(mb.uidValidity) };
-        } finally { lock.release(); }
-        st = { todo, total: todo.reduce((n, [, u]) => n + u.length, 0), done: 0, found: { clients: 0, demandes: 0, entretiens: 0 } };
+        const ib = await folderNews(c, "INBOX", null, null);
+        pos = { inbox_uid: ib.uid, uid_validity: ib.validity };
+        if (sent) { const sb2 = await folderNews(c, sent, null, null); pos = { ...pos, sent_uid: sb2.uid, sent_validity: sb2.validity }; }
+        st = { todo, total: todo.reduce((n, [, u]) => n + u.length, 0), done: 0, found: { ...EMPTY }, started_at: new Date().toISOString() };
       }
       while (Date.now() - t0 < BUDGET) {
         const cur = st.todo.find(([, u]) => u.length);
         if (!cur) break;
         const take = cur[1].splice(0, STEP);
         const mails = await readMails(c, cur[0], take);
-        const out = await analyse(mails, artisan);
-        const rows = await items(mails, out, // Un e-mail envoyé par l'artisan (dossier Envoyés) n'est jamais une demande à traiter.
-          async (m, o) => cur[0] !== "INBOX" || (!!sent && !!o.email && !!m.at && await repliedSince(c, sent, o.email, m.at)));
-        if (rows.length) {
-          const { data, error } = await sb.rpc("mail_import", { p_org: acc.organization_id, p_items: rows });
-          if (error) throw new Error(`Enregistrement impossible (${error.message.slice(0, 150)}).`);
-          for (const k of ["clients", "demandes", "entretiens"] as const) st.found[k] += (data as Found)[k] ?? 0;
-        }
+        const found = await save(sb, acc.organization_id, await items(mails, await analyse(mails, artisan), doneCheck(c, sent)));
+        for (const k of Object.keys(EMPTY) as (keyof Found)[]) st.found[k] = (st.found[k] ?? 0) + (found[k] ?? 0);
         st.done += take.length;
       }
       return st;
@@ -76,13 +106,13 @@ export async function backfillStep(sb: SupabaseClient, acc: MailAccount, artisan
     await sb.from("mail_accounts").update({ backfill: b, ...pos, last_error: null }).eq("id", acc.id);
     return b!;
   } catch (e) {
-    const error = e instanceof Error && /IA|crédit|Enregistrement/.test(e.message) ? e.message : imapError(e);
+    const error = failure(e);
     await sb.from("mail_accounts").update({ ...(b ? { backfill: b } : {}), last_error: error }).eq("id", acc.id);
-    return { ...(b ?? { todo: [], total: 0, done: 0, found: { clients: 0, demandes: 0, entretiens: 0 } }), error };
+    return { ...(b ?? { todo: [], total: 0, done: 0, found: { ...EMPTY } }), error };
   }
 }
 
-// Nouveaux e-mails depuis la dernière lecture (au plus toutes les 10 minutes, 30 e-mails à la fois).
+// Nouveaux e-mails reçus et envoyés depuis la dernière lecture (au plus toutes les 10 minutes).
 // Appelé après l'affichage de l'Accueil et des Demandes : la page ne l'attend pas.
 export async function syncNewMail(sb: SupabaseClient, userId: string, artisan: string) {
   if (!mailReady()) return;
@@ -92,25 +122,15 @@ export async function syncNewMail(sb: SupabaseClient, userId: string, artisan: s
   await sb.from("mail_accounts").update({ last_sync: new Date().toISOString() }).eq("id", acc.id); // une seule lecture à la fois
   try {
     const next = await withMailbox(box(acc), async (c) => {
-      const lock = await c.getMailboxLock("INBOX", { readOnly: true });
-      let uids: number[] = [], validity = 0, top = 0;
-      try {
-        const mb = c.mailbox as { uidValidity: bigint; uidNext: number };
-        validity = Number(mb.uidValidity); top = mb.uidNext - 1;
-        if (acc.inbox_uid != null && acc.uid_validity === validity)
-          uids = (((await c.search({ uid: `${acc.inbox_uid + 1}:*` }, { uid: true })) || []) as number[]).filter((u) => u > acc.inbox_uid!).sort((x, y) => x - y).slice(0, 30);
-      } finally { lock.release(); }
-      if (!uids.length) return { inbox_uid: acc.uid_validity === validity && acc.inbox_uid != null ? acc.inbox_uid : top, uid_validity: validity };
-      const mails = await readMails(c, "INBOX", uids);
-      const rows = await items(mails, await analyse(mails, artisan), async () => false);
-      if (rows.length) {
-        const { error } = await sb.rpc("mail_import", { p_org: acc.organization_id, p_items: rows });
-        if (error) throw new Error(`Enregistrement impossible (${error.message.slice(0, 150)}).`);
-      }
-      return { inbox_uid: uids[uids.length - 1], uid_validity: validity };
+      const sent = await sentFolder(c);
+      const ib = await folderNews(c, "INBOX", acc.inbox_uid, acc.uid_validity);
+      const se = sent ? await folderNews(c, sent, acc.sent_uid, acc.sent_validity) : null;
+      const mails = [...await readMails(c, "INBOX", ib.uids), ...(se && sent ? await readMails(c, sent, se.uids) : [])];
+      if (mails.length) await save(sb, acc.organization_id, await items(mails, await analyse(mails, artisan), doneCheck(c, sent), true));
+      return { inbox_uid: ib.uid, uid_validity: ib.validity, ...(se ? { sent_uid: se.uid, sent_validity: se.validity } : {}) };
     });
     await sb.from("mail_accounts").update({ ...next, last_error: null }).eq("id", acc.id);
   } catch (e) {
-    await sb.from("mail_accounts").update({ last_error: e instanceof Error && /IA|crédit|Enregistrement/.test(e.message) ? e.message : imapError(e) }).eq("id", acc.id);
+    await sb.from("mail_accounts").update({ last_error: failure(e) }).eq("id", acc.id);
   }
 }

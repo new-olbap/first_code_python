@@ -1,11 +1,12 @@
 // L'IA range les e-mails de l'artisan : demande d'un client, preuve d'une intervention passée, ou rien d'utile.
 // Fournisseur au choix, par les variables de Vercel (API « chat/completions » compatible OpenAI) :
 //   IA_API_KEY (obligatoire) · IA_API_URL (https://api.deepseek.com par défaut, https://api.mistral.ai/v1 pour Mistral) · IA_MODEL
-export type MailIn = { id: string; from: string; to: string; date: string; subject: string; text: string };
+export type MailIn = { id: string; from: string; to: string; date: string; subject: string; text: string; pieces_jointes?: string[] };
 export type MailOut = {
-  id: string; kind: "demande" | "intervention" | "autre";
+  id: string; kind: "demande" | "intervention" | "devis" | "autre";
   first: string | null; last: string | null; email: string | null; phone: string | null; address: string | null;
   appareil: string | null; resume: string | null; a_repondre: boolean; entretien: boolean; done_on: string | null;
+  objet: string | null; amount_cents: number | null;
 };
 
 const URL_IA = () => (process.env.IA_API_URL || "https://api.deepseek.com").replace(/\/+$/, "");
@@ -21,7 +22,8 @@ Pour chacun, réponds avec un objet, dans {"mails": [...]}, avec exactement ces 
 - "id" : le même id que l'e-mail.
 - "type" : "demande" si un particulier ou un client demande un rendez-vous, un devis, un dépannage ou pose une question sur une intervention ;
   "intervention" si l'e-mail prouve qu'une intervention a eu lieu chez un client (facture, compte rendu, attestation d'entretien, passage confirmé) ;
-  "autre" pour tout le reste (fournisseur, banque, administration, publicité, notification, newsletter, spam).
+  "devis" si l'artisan envoie un devis à un client (e-mail envoyé par l'artisan, devis dans le texte ou en pièce jointe) ;
+  "autre" pour tout le reste (fournisseur, banque, administration, publicité, notification, newsletter, spam, devis reçu d'un fournisseur).
 - "prenom", "nom", "email", "telephone", "adresse" : ceux du client (le particulier), jamais ceux de l'artisan ({artisan}).
   Pour un e-mail envoyé par l'artisan, le client est le destinataire.
 - "appareil" : l'appareil concerné s'il est écrit (ex. "Chaudière Saunier Duval Thema"), sinon null.
@@ -29,6 +31,8 @@ Pour chacun, réponds avec un objet, dans {"mails": [...]}, avec exactement ces 
 - "a_repondre" : true si c'est une demande qui attend encore une réponse ou une action de l'artisan.
 - "entretien" : true si l'intervention est un entretien périodique (chaudière, pompe à chaleur, climatisation, ramonage…).
 - "date_intervention" : la date de l'intervention au format AAAA-MM-JJ, sinon null.
+- "objet" : pour un devis, ce qu'il couvre en quelques mots (ex. "Remplacement chauffe-eau 200 L"), sinon null.
+- "montant" : pour un devis, le montant total en euros (nombre, ex. 1450.5) s'il est écrit, sinon null.
 Ne devine jamais : une information qui n'est pas écrite vaut null. Aujourd'hui, nous sommes le {today}.`;
 
 // Garde le message lui-même : sans l'historique cité (« Le … a écrit : », lignes « > »), et pas trop long.
@@ -49,7 +53,8 @@ export function readIa(raw: string, mails: MailIn[], today = new Date().toISOStr
     const id = typeof x?.id === "string" ? x.id : null;
     if (!id || !ids.has(id) || seen.has(id)) return [];
     seen.add(id);
-    const kind = x.type === "demande" || x.type === "intervention" ? x.type : "autre";
+    const kind = x.type === "demande" || x.type === "intervention" || x.type === "devis" ? x.type : "autre";
+    const eur = typeof x.montant === "number" ? x.montant : typeof x.montant === "string" ? Number(x.montant.replace(/[\s€]/g, "").replace(",", ".")) : NaN;
     const email = s(x.email, 254)?.toLowerCase() ?? null, phone = s(x.telephone, 30), date = s(x.date_intervention, 10);
     return [{
       id, kind,
@@ -59,6 +64,8 @@ export function readIa(raw: string, mails: MailIn[], today = new Date().toISOStr
       address: s(x.adresse, 300), appareil: s(x.appareil, 120), resume: s(x.resume, 1000),
       a_repondre: x.a_repondre === true, entretien: x.entretien === true,
       done_on: date && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) && date <= today ? date : null,
+      objet: kind === "devis" ? s(x.objet, 200) : null,
+      amount_cents: kind === "devis" && Number.isFinite(eur) && eur > 0 && eur < 10_000_000 ? Math.round(eur * 100) : null,
     } satisfies MailOut];
   });
 }
