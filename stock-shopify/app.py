@@ -5,7 +5,7 @@ Lancer avec :  streamlit run app.py
 import pandas as pd
 import streamlit as st
 
-from traitement import COL_QTE_FOURNISSEUR, COL_REF_FOURNISSEUR, traiter
+from traitement import COL_QTE_FOURNISSEUR, COL_REF_FOURNISSEUR, rapport_excel, traiter
 
 st.set_page_config(page_title='Stock fournisseur → Shopify', page_icon='📦')
 st.title('📦 Stock fournisseur → Shopify')
@@ -46,7 +46,10 @@ if fournisseur and shopify:
         st.subheader('Références fournisseur inconnues de la boutique (ignorées)')
         st.write(', '.join(r.inconnus))
 
-    st.download_button('⬇️ Télécharger le CSV à importer dans Shopify', r.csv, 'inventaire_a_importer.csv', 'text/csv',
-                       disabled=not r.changements, type='primary')
+    gauche, droite = st.columns(2)
+    gauche.download_button('⬇️ Télécharger le CSV à importer dans Shopify', r.csv, 'inventaire_a_importer.csv', 'text/csv',
+                           disabled=not r.changements, type='primary')
+    droite.download_button('📄 Exporter le rapport (Excel)', rapport_excel(r), 'rapport_stock.xlsx',
+                           'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
     st.caption('Puis dans Shopify : Produits › Inventaire › Importer. Si le stock a bougé depuis l’export, '
                'Shopify refuse les lignes concernées (comparaison avec « On hand (current) ») : refaites un export.')

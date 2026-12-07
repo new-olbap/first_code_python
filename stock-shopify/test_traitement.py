@@ -5,7 +5,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from traitement import comparer, lire_tableau, traiter
+from traitement import comparer, lire_tableau, rapport_excel, traiter
 
 EX = Path(__file__).parent / 'exemples'
 
@@ -39,6 +39,13 @@ def test_cas_particuliers_signales():
     assert r.inconnus == ['CAS-900']
     assert r.inchanges == 1
     assert [f"{c['sku']} | {c['actuel']} → {c['nouveau']}" for c in r.changements][0] == 'PED-102 | 12 → 4'
+
+
+def test_rapport_excel_contient_tout():
+    rapport = pd.read_excel(io.BytesIO(rapport_excel(demo())), dtype=str)
+    assert dict(zip(rapport['Référence'], rapport['Résultat'])) == {
+        'PED-102': 'Mise à jour', 'SEL-210': 'Mise à jour', '00451': 'Mise à jour', 'GAN-M': 'Exclu', 'LAM-01': 'Exclu',
+        'CHA-700-28': 'Absent du fichier fournisseur', 'CAS-900': 'Inconnu de la boutique'}
 
 
 def test_csv_fournisseur_point_virgule_et_zero_en_tete():

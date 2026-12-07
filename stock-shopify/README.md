@@ -42,6 +42,16 @@ Le CSV final garde exactement les colonnes de l'export Shopify, avec seulement l
 Les références restent du texte de bout en bout (`00451` ne devient pas `451`). Attention : si le fournisseur
 tape `00451` dans une cellule Excel au format « Nombre », Excel a déjà supprimé les zéros dans le fichier.
 
+## Tester avec une vraie boutique Shopify
+
+1. Créer une boutique de test : compte gratuit sur partners.shopify.com › Stores › Add store › Development store.
+2. Créer 3 ou 4 produits avec un **SKU** chacun, **« Suivre la quantité » activé**, et un stock de départ.
+3. Produits › Inventaire › **Exporter** : un emplacement, **All states**, tous les produits, format **CSV**.
+4. Écrire un petit Excel fournisseur (`Référence`, `Quantité`) avec quelques-uns de ces SKU et d'autres quantités.
+5. Lancer l'outil, ajouter les deux fichiers, télécharger le CSV.
+6. Produits › Inventaire › **Importer** ce CSV, vérifier le résumé, lancer l'import.
+7. Contrôler dans Shopify que seuls les stocks prévus ont changé, et que les autres sont intacts.
+
 ## Limites volontaires de la version 1
 
 Un format fournisseur, un emplacement, uniquement les quantités. Pas de connexion à Shopify, pas de mise à jour

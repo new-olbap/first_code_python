@@ -2,6 +2,7 @@
 
 Ce fichier ne contient que la logique (aucune interface) : on peut le tester et le réutiliser tel quel.
 """
+import io
 import re
 from dataclasses import dataclass, field
 
@@ -109,6 +110,23 @@ def comparer(fournisseur, shopify):
         sortie.at[idx, COL_NOUVEAU] = str(nouveau)
     r.csv = sortie.to_csv(index=False).encode('utf-8')
     return r
+
+
+def rapport_excel(r):
+    """Tout le résultat dans un Excel lisible par le commerçant (et à renvoyer au fournisseur pour les erreurs)."""
+    lignes = ([{'Référence': c['sku'], 'Produit': c['produit'], 'Résultat': 'Mise à jour', 'Détail': f"{c['actuel']} → {c['nouveau']}"}
+               for c in r.changements]
+              + [{'Référence': e['reference'], 'Produit': '', 'Résultat': 'Exclu', 'Détail': e['raison']} for e in r.exclus]
+              + [{'Référence': s, 'Produit': '', 'Résultat': 'Absent du fichier fournisseur', 'Détail': 'Stock laissé tel quel'}
+                 for s in r.absents]
+              + [{'Référence': s, 'Produit': '', 'Résultat': 'Inconnu de la boutique', 'Détail': 'Ignoré'} for s in r.inconnus])
+    sortie = io.BytesIO()
+    with pd.ExcelWriter(sortie, engine='openpyxl') as excel:
+        pd.DataFrame(lignes, columns=['Référence', 'Produit', 'Résultat', 'Détail']).to_excel(excel, sheet_name='Rapport', index=False)
+        feuille = excel.sheets['Rapport']
+        for col, largeur in zip('ABCD', (16, 28, 30, 70)):
+            feuille.column_dimensions[col].width = largeur
+    return sortie.getvalue()
 
 
 def traiter(fichier_fournisseur, nom_fournisseur, fichier_shopify):
