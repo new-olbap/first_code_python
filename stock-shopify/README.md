@@ -44,7 +44,7 @@ tape `00451` dans une cellule Excel au format « Nombre », Excel a déjà suppr
 
 ## Tester avec une vraie boutique Shopify
 
-1. Créer une boutique de test : compte gratuit sur partners.shopify.com › Stores › Add store › Development store.
+1. Créer une boutique de test (« dev store », gratuite) : compte gratuit sur dev.shopify.com/dashboard, puis créer un dev store depuis le Dev Dashboard.
 2. Créer 3 ou 4 produits avec un **SKU** chacun, **« Suivre la quantité » activé**, et un stock de départ.
 3. Produits › Inventaire › **Exporter** : un emplacement, **All states**, tous les produits, format **CSV**.
 4. Écrire un petit Excel fournisseur (`Référence`, `Quantité`) avec quelques-uns de ces SKU et d'autres quantités.
