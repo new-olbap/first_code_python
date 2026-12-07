@@ -57,4 +57,4 @@ tape `00451` dans une cellule Excel au format « Nombre », Excel a déjà suppr
 Un format fournisseur, un emplacement, uniquement les quantités. Pas de connexion à Shopify, pas de mise à jour
 automatique, pas de prix, pas de comptes.
 
-Format vérifié sur la doc Shopify « Exporting and importing inventory with a CSV file » (décembre 2026).
+Format vérifié sur la doc Shopify « Exporting and importing inventory with a CSV file » et sur un vrai export « Exporter le stock › Tous les états › Fichier CSV simple » (décembre 2026).
