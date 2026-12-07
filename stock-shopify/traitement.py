@@ -33,11 +33,37 @@ class Resultat:
 
 
 def lire_tableau(fichier, nom):
-    """Lit un Excel ou un CSV en gardant TOUT en texte (sinon « 00451 » deviendrait 451)."""
+    """Lit un Excel ou un CSV en gardant TOUT en texte (sinon « 00451 » deviendrait 451).
+
+    La ligne des titres est la première qui a au moins 2 cases remplies : les lignes de titre du type
+    « Stock au 07/12 » au-dessus du tableau sont donc ignorées.
+    """
     if nom.lower().endswith('.xlsx'):
-        return pd.read_excel(fichier, dtype=str, keep_default_na=False)
-    # sep=None : pandas devine le séparateur (« , » ou « ; » selon le logiciel qui a créé le fichier)
-    return pd.read_csv(fichier, dtype=str, keep_default_na=False, sep=None, engine='python', encoding='utf-8-sig')
+        brut = pd.read_excel(fichier, dtype=str, keep_default_na=False, header=None)
+    else:  # sep=None : pandas devine le séparateur (« , » ou « ; » selon le logiciel qui a créé le fichier)
+        brut = pd.read_csv(fichier, dtype=str, keep_default_na=False, sep=None, engine='python', encoding='utf-8-sig', header=None)
+    remplies = (brut.apply(lambda col: col.str.strip()) != '').sum(axis=1)
+    if not (remplies >= 2).any():
+        raise ValueError(f'{nom} : aucun tableau trouvé (il faut au moins deux colonnes).')
+    entete = int((remplies >= 2).idxmax())
+    df = brut.iloc[entete + 1:].reset_index(drop=True)
+    df.columns = [str(v).strip() or f'Colonne {j + 1}' for j, v in enumerate(brut.iloc[entete])]
+    return df[(df.apply(lambda col: col.str.strip()) != '').any(axis=1)].reset_index(drop=True)  # sans lignes vides
+
+
+def emplacements(shopify):
+    return sorted({e.strip() for e in shopify.get(COL_EMPLACEMENT, pd.Series(dtype=str)) if e.strip()})
+
+
+MOTS_REF = ('référence', 'reference', 'réf', 'ref', 'sku', 'code', 'article', 'ean')
+MOTS_QTE = ('quantité', 'quantite', 'qté', 'qte', 'stock', 'qty', 'dispo')
+
+
+def deviner_colonnes(df):
+    """Propose la colonne référence et la colonne quantité d'après leur nom (le commerçant peut corriger)."""
+    def trouver(mots):
+        return next((c for m in mots for c in df.columns if m in c.lower()), None)
+    return trouver(MOTS_REF), trouver(MOTS_QTE)
 
 
 def verifier_colonnes(df, colonnes, quel_fichier):
@@ -73,27 +99,33 @@ def alerte(actuel, nouveau):
     return ''
 
 
-def comparer(fournisseur, shopify):
+def comparer(fournisseur, shopify, col_ref=COL_REF_FOURNISSEUR, col_qte=COL_QTE_FOURNISSEUR, emplacement=None):
     """Cœur de l'outil : décide, SKU par SKU, ce qui part dans le CSV et ce qui est écarté (avec la raison)."""
-    verifier_colonnes(fournisseur, [COL_REF_FOURNISSEUR, COL_QTE_FOURNISSEUR], 'Fichier fournisseur')
+    verifier_colonnes(fournisseur, [col_ref, col_qte], 'Fichier fournisseur')
+    if col_ref == col_qte:
+        raise ValueError('Fichier fournisseur : la colonne référence et la colonne quantité doivent être différentes.')
     if 'Variant SKU' in shopify.columns and COL_SKU not in shopify.columns:
         raise ValueError('Ce fichier est l’export des PRODUITS Shopify. Il faut l’export de l’INVENTAIRE : '
                          'Produits › Inventaire › Exporter (option « All states »).')
     verifier_colonnes(shopify, [COL_SKU, COL_EMPLACEMENT, COL_ACTUEL, COL_NOUVEAU],
                       'Export Shopify (exportez avec l’option « All states »)')
-    emplacements = {e.strip() for e in shopify[COL_EMPLACEMENT] if e.strip()}
-    if len(emplacements) > 1:
-        raise ValueError(f'Export Shopify : plusieurs emplacements ({", ".join(sorted(emplacements))}). '
-                         'Cette version gère un seul emplacement : exportez uniquement celui du fournisseur.')
+    lieux = emplacements(shopify)
+    if emplacement is not None:
+        if emplacement not in lieux:
+            raise ValueError(f'Emplacement « {emplacement} » absent de l’export Shopify ({", ".join(lieux)}).')
+        shopify = shopify[shopify[COL_EMPLACEMENT].str.strip() == emplacement]  # les autres emplacements ne bougent pas
+    elif len(lieux) > 1:
+        raise ValueError(f'Export Shopify : plusieurs emplacements ({", ".join(lieux)}). '
+                         'Choisissez celui que ce fournisseur alimente.')
 
     r = Resultat(export=shopify)
 
     # 1. Fichier fournisseur : une référence -> une quantité, sinon la ligne est exclue
     stock = {}
-    refs, affichage = cle(fournisseur[COL_REF_FOURNISSEUR]), propre(fournisseur[COL_REF_FOURNISSEUR])
+    refs, affichage = cle(fournisseur[col_ref]), propre(fournisseur[col_ref])
     doublons = set(refs[refs.duplicated(keep=False) & (refs != '')])
     ecartees = set()
-    for i, (ref, nom, qte) in enumerate(zip(refs, affichage, fournisseur[COL_QTE_FOURNISSEUR].str.strip())):
+    for i, (ref, nom, qte) in enumerate(zip(refs, affichage, fournisseur[col_qte].str.strip())):
         ligne = i + 2  # +1 pour l'en-tête, +1 car les tableurs comptent à partir de 1
         if not ref:
             r.exclus.append({'reference': f'(ligne {ligne})', 'raison': 'Référence vide dans le fichier fournisseur'})
@@ -162,10 +194,14 @@ def rapport_excel(r, refuses=()):
     with pd.ExcelWriter(sortie, engine='openpyxl') as excel:
         pd.DataFrame(lignes, columns=['Référence', 'Produit', 'Résultat', 'Détail']).to_excel(excel, sheet_name='Rapport', index=False)
         feuille = excel.sheets['Rapport']
+        for ligne in feuille.iter_rows():
+            for case in ligne:
+                if case.data_type == 'f':  # « =... » venu d'un fichier : du texte, jamais une formule exécutée
+                    case.data_type = 's'
         for col, largeur in zip('ABCD', (16, 28, 30, 70)):
             feuille.column_dimensions[col].width = largeur
     return sortie.getvalue()
 
 
-def traiter(fichier_fournisseur, nom_fournisseur, fichier_shopify):
-    return comparer(lire_tableau(fichier_fournisseur, nom_fournisseur), lire_tableau(fichier_shopify, 'export.csv'))
+def traiter(fichier_fournisseur, nom_fournisseur, fichier_shopify, **reglages):
+    return comparer(lire_tableau(fichier_fournisseur, nom_fournisseur), lire_tableau(fichier_shopify, 'export.csv'), **reglages)

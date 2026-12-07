@@ -5,7 +5,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from traitement import alerte, comparer, fichier_csv, lire_tableau, quantite, rapport_excel, traiter
+from traitement import alerte, comparer, deviner_colonnes, fichier_csv, lire_tableau, quantite, rapport_excel, traiter
 
 EX = Path(__file__).parent / 'exemples'
 
@@ -95,11 +95,43 @@ def test_export_produits_au_lieu_de_l_inventaire():
         comparer(pd.DataFrame({'Référence': ['00451'], 'Quantité': ['18']}), produits)
 
 
-def test_plusieurs_emplacements_refuses():
+def test_plusieurs_emplacements_il_faut_choisir():
     shopify = pd.read_csv(EX / 'export_shopify.csv', dtype=str, keep_default_na=False)
-    shopify.loc[0, 'Location'] = 'Boutique'
+    autre = shopify[shopify['SKU'] == 'PED-102'].assign(Location='Boutique')
+    shopify = pd.concat([shopify, autre], ignore_index=True)  # PED-102 existe dans 2 emplacements
+    f = pd.DataFrame({'Référence': ['PED-102'], 'Quantité': ['4']})
     with pytest.raises(ValueError, match='plusieurs emplacements'):
-        comparer(pd.DataFrame({'Référence': ['PED-102'], 'Quantité': ['4']}), shopify)
+        comparer(f, shopify)
+    r = comparer(f, shopify, emplacement='Entrepôt')
+    sortie = lire_csv(fichier_csv(r))
+    assert list(sortie['Location']) == ['Entrepôt']  # la ligne « Boutique » ne part pas dans le CSV
+
+
+def test_colonnes_choisies_et_devinees():
+    f = pd.DataFrame({'Code article': ['PED-102'], 'Libellé': ['Pédale'], 'Stock dispo': ['4']})
+    assert deviner_colonnes(f) == ('Code article', 'Stock dispo')
+    shopify = pd.read_csv(EX / 'export_shopify.csv', dtype=str, keep_default_na=False)
+    r = comparer(f, shopify, col_ref='Code article', col_qte='Stock dispo')
+    assert [(c['sku'], c['nouveau']) for c in r.changements] == [('PED-102', 4)]
+
+
+def test_lignes_de_titre_au_dessus_du_tableau():
+    from openpyxl import Workbook
+    wb = Workbook(); ws = wb.active
+    for ligne in (['Stock au 07/12'], [], ['Référence', 'Quantité'], ['PED-102', 4], [], ['SEL-210', 0]):
+        ws.append(ligne)
+    b = io.BytesIO(); wb.save(b); b.seek(0)
+    df = lire_tableau(b, 'f.xlsx')
+    assert list(df.columns) == ['Référence', 'Quantité']
+    assert df.values.tolist() == [['PED-102', '4'], ['SEL-210', '0']]  # ligne vide retirée
+
+
+def test_rapport_sans_formule_excel():
+    import openpyxl
+    f = pd.DataFrame({'Référence': ['=HYPERLINK("http://exemple.com","clic")'], 'Quantité': ['abc']})
+    shopify = pd.read_csv(EX / 'export_shopify.csv', dtype=str, keep_default_na=False)
+    feuille = openpyxl.load_workbook(io.BytesIO(rapport_excel(comparer(f, shopify)))).active
+    assert all(c.data_type != 'f' for ligne in feuille.iter_rows() for c in ligne)
 
 
 def test_colonne_manquante_message_clair():

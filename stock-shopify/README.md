@@ -20,8 +20,20 @@ Vérifier le traitement : `python -m pytest -q`
 Les autres colonnes sont ignorées. Les noms des colonnes se changent en haut de `traitement.py` (c'est la
 « configuration » propre à chaque fournisseur).
 
-**Export Shopify** : Produits › Inventaire › Exporter, option **All states**, **un seul emplacement**, en CSV.
+**Export Shopify** : Produits › Inventaire › Exporter, option **Tous les états** (All states), **Fichier CSV simple**.
 L'outil lit `SKU`, `Location`, `On hand (current)` et ne remplit que `On hand (new)`.
+
+## Réglages dans la page
+
+- **Fournisseur** : choisir un fournisseur déjà enregistré, ou « Nouveau fournisseur ».
+- **Colonnes** : l'outil devine la colonne des références et celle des quantités d'après leur nom
+  (référence, code, SKU… / quantité, stock, qté…). On corrige si besoin, puis **Enregistrer ces réglages** :
+  la prochaine fois, il suffit de choisir le fournisseur. (Fichier `reglages_fournisseurs.json`.)
+- **Emplacement** : si la boutique a plusieurs emplacements, on choisit celui que ce fournisseur alimente ;
+  les autres emplacements ne sont pas touchés.
+- **Historique** : chaque CSV téléchargé est copié, avec son rapport, dans `historique/date_fournisseur/`.
+
+Les lignes de titre au-dessus du tableau du fournisseur (ex. « Stock au 07/12 ») et les lignes vides sont ignorées.
 
 ## Ce que fait le traitement
 
@@ -59,7 +71,7 @@ tape `00451` dans une cellule Excel au format « Nombre », Excel a déjà suppr
 
 ## Limites volontaires de la version 1
 
-Un format fournisseur, un emplacement, uniquement les quantités. Pas de connexion à Shopify, pas de mise à jour
+Un emplacement par traitement, uniquement les quantités. Pas de connexion à Shopify, pas de mise à jour
 automatique, pas de prix, pas de comptes.
 
 Format vérifié sur la doc Shopify « Exporting and importing inventory with a CSV file » et sur un vrai export « Exporter le stock › Tous les états › Fichier CSV simple » (décembre 2026). Import testé sur une vraie boutique : les 3 stocks prévus ont changé, rien d’autre.

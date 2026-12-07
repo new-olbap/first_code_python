@@ -1,2 +1,5 @@
 __pycache__/
 .pytest_cache/
+# données propres au commerçant : restent sur son ordinateur
+historique/
+reglages_fournisseurs.json
