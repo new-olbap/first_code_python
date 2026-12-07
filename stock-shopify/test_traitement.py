@@ -55,6 +55,21 @@ def test_csv_fournisseur_point_virgule_et_zero_en_tete():
     assert [(c['sku'], c['nouveau']) for c in r.changements] == [('00451', 3)]
 
 
+def test_apostrophe_de_shopify_devant_le_sku():
+    shopify = pd.read_csv(EX / 'export_shopify.csv', dtype=str, keep_default_na=False)
+    shopify.loc[shopify['SKU'] == '00451', 'SKU'] = "'00451"  # comme dans les vrais exports Shopify
+    r = comparer(pd.DataFrame({'Référence': ['00451'], 'Quantité': ['18']}), shopify)
+    assert [(c['sku'], c['nouveau']) for c in r.changements] == [('00451', 18)]
+    sortie = pd.read_csv(io.BytesIO(r.csv), dtype=str, keep_default_na=False)
+    assert list(sortie['SKU']) == ["'00451"]  # renvoyé à Shopify tel qu'il l'a écrit
+
+
+def test_export_produits_au_lieu_de_l_inventaire():
+    produits = pd.DataFrame({'Handle': ['bidon-test'], 'Variant SKU': ["'00451"], 'Variant Inventory Qty': ['20']})
+    with pytest.raises(ValueError, match='export des PRODUITS'):
+        comparer(pd.DataFrame({'Référence': ['00451'], 'Quantité': ['18']}), produits)
+
+
 def test_plusieurs_emplacements_refuses():
     shopify = pd.read_csv(EX / 'export_shopify.csv', dtype=str, keep_default_na=False)
     shopify.loc[0, 'Location'] = 'Boutique'

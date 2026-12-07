@@ -46,9 +46,18 @@ def verifier_colonnes(df, colonnes, quel_fichier):
                          f'Colonnes présentes : {", ".join(df.columns)}.')
 
 
+def reference(colonne):
+    """Référence nettoyée pour la comparaison. Shopify écrit « '00451 » (apostrophe) pour qu'Excel garde les zéros ;
+    on l'enlève seulement pour comparer : le CSV final garde la valeur d'origine de l'export."""
+    return colonne.str.strip().str.removeprefix("'")
+
+
 def comparer(fournisseur, shopify):
     """Cœur de l'outil : décide, SKU par SKU, ce qui part dans le CSV et ce qui est écarté (avec la raison)."""
     verifier_colonnes(fournisseur, [COL_REF_FOURNISSEUR, COL_QTE_FOURNISSEUR], 'Fichier fournisseur')
+    if 'Variant SKU' in shopify.columns and COL_SKU not in shopify.columns:
+        raise ValueError('Ce fichier est l’export des PRODUITS Shopify. Il faut l’export de l’INVENTAIRE : '
+                         'Produits › Inventaire › Exporter (option « All states »).')
     verifier_colonnes(shopify, [COL_SKU, COL_EMPLACEMENT, COL_ACTUEL, COL_NOUVEAU],
                       'Export Shopify (exportez avec l’option « All states »)')
     emplacements = {e.strip() for e in shopify[COL_EMPLACEMENT] if e.strip()}
@@ -60,7 +69,7 @@ def comparer(fournisseur, shopify):
 
     # 1. Fichier fournisseur : une référence -> une quantité, sinon la ligne est exclue
     stock = {}
-    refs = fournisseur[COL_REF_FOURNISSEUR].str.strip()
+    refs = reference(fournisseur[COL_REF_FOURNISSEUR])
     doublons = set(refs[refs.duplicated(keep=False) & (refs != '')])
     for i, (ref, qte) in enumerate(zip(refs, fournisseur[COL_QTE_FOURNISSEUR].str.strip())):
         ligne = i + 2  # +1 pour l'en-tête, +1 car les tableurs comptent à partir de 1
@@ -77,7 +86,7 @@ def comparer(fournisseur, shopify):
     ecartees = doublons | {e['reference'] for e in r.exclus}
 
     # 2. Export Shopify : on parcourt chaque variante
-    skus = shopify[COL_SKU].str.strip()
+    skus = reference(shopify[COL_SKU])
     doublons_shop = set(skus[skus.duplicated(keep=False) & (skus != '')])
     a_exporter = []
     for idx, sku in skus.items():
