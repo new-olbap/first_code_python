@@ -18,17 +18,18 @@ COL_EMPLACEMENT = 'Location'
 COL_ACTUEL = 'On hand (current)'  # stock au moment de l'export : Shopify s'en sert pour refuser un import périmé
 COL_NOUVEAU = 'On hand (new)'     # vide = ne pas toucher ; c'est la seule colonne que l'outil remplit
 
-ENTIER = re.compile(r'\d+')
+# Alerte « grosse variation » : stock divisé ou multiplié par au moins 5, avec au moins 10 unités d'écart
+ALERTE_RAPPORT, ALERTE_ECART = 5, 10
 
 
 @dataclass
 class Resultat:
-    changements: list = field(default_factory=list)  # {'sku', 'produit', 'actuel', 'nouveau'}
+    changements: list = field(default_factory=list)  # {'sku', 'produit', 'actuel', 'nouveau', 'alerte', 'ligne'}
     exclus: list = field(default_factory=list)       # {'reference', 'raison'}
     absents: list = field(default_factory=list)      # SKU de la boutique absents du fichier fournisseur
     inconnus: list = field(default_factory=list)     # références fournisseur absentes de la boutique
     inchanges: int = 0
-    csv: bytes = b''
+    export: pd.DataFrame = None  # l'export Shopify d'origine, pour fabriquer le CSV final
 
 
 def lire_tableau(fichier, nom):
@@ -46,10 +47,30 @@ def verifier_colonnes(df, colonnes, quel_fichier):
                          f'Colonnes présentes : {", ".join(df.columns)}.')
 
 
-def reference(colonne):
-    """Référence nettoyée pour la comparaison. Shopify écrit « '00451 » (apostrophe) pour qu'Excel garde les zéros ;
-    on l'enlève seulement pour comparer : le CSV final garde la valeur d'origine de l'export."""
+def propre(colonne):
+    """Référence telle qu'on l'affiche. Shopify écrit « '00451 » (apostrophe) pour qu'Excel garde les zéros."""
     return colonne.str.strip().str.removeprefix("'")
+
+
+def cle(colonne):
+    """Référence pour comparer : sans espaces et en majuscules, donc « ped-102 » = « PED-102 » = « PED -102 »."""
+    return propre(colonne).str.replace(r'\s+', '', regex=True).str.upper()
+
+
+def quantite(texte):
+    """« 4 », « 4,0 », « 4.0 », « 1 200 » -> nombre entier ; tout le reste (texte, décimale, négatif) -> None."""
+    t = re.sub(r'[\s\u00a0\u202f]', '', texte).replace(',', '.')  # espaces, y compris les insécables des Excel français
+    m = re.fullmatch(r'(\d+)(\.0*)?', t)
+    return int(m.group(1)) if m else None
+
+
+def alerte(actuel, nouveau):
+    if not re.fullmatch(r'-?\d+', actuel): return ''
+    a = int(actuel)
+    if abs(a - nouveau) < ALERTE_ECART: return ''
+    if nouveau * ALERTE_RAPPORT <= a: return 'Forte baisse'
+    if nouveau >= max(a, 1) * ALERTE_RAPPORT: return 'Forte hausse'
+    return ''
 
 
 def comparer(fournisseur, shopify):
@@ -65,65 +86,73 @@ def comparer(fournisseur, shopify):
         raise ValueError(f'Export Shopify : plusieurs emplacements ({", ".join(sorted(emplacements))}). '
                          'Cette version gère un seul emplacement : exportez uniquement celui du fournisseur.')
 
-    r = Resultat()
+    r = Resultat(export=shopify)
 
     # 1. Fichier fournisseur : une référence -> une quantité, sinon la ligne est exclue
     stock = {}
-    refs = reference(fournisseur[COL_REF_FOURNISSEUR])
+    refs, affichage = cle(fournisseur[COL_REF_FOURNISSEUR]), propre(fournisseur[COL_REF_FOURNISSEUR])
     doublons = set(refs[refs.duplicated(keep=False) & (refs != '')])
-    for i, (ref, qte) in enumerate(zip(refs, fournisseur[COL_QTE_FOURNISSEUR].str.strip())):
+    ecartees = set()
+    for i, (ref, nom, qte) in enumerate(zip(refs, affichage, fournisseur[COL_QTE_FOURNISSEUR].str.strip())):
         ligne = i + 2  # +1 pour l'en-tête, +1 car les tableurs comptent à partir de 1
         if not ref:
             r.exclus.append({'reference': f'(ligne {ligne})', 'raison': 'Référence vide dans le fichier fournisseur'})
         elif ref in doublons:
             lignes = [str(j + 2) for j, x in enumerate(refs) if x == ref]
             if ligne == int(lignes[0]):  # un seul message par référence en double
-                r.exclus.append({'reference': ref, 'raison': f'Référence en double dans le fichier fournisseur (lignes {", ".join(lignes)})'})
-        elif not ENTIER.fullmatch(qte):
-            r.exclus.append({'reference': ref, 'raison': f'Quantité invalide « {qte} » (nombre entier positif attendu)'})
+                r.exclus.append({'reference': nom, 'raison': f'Référence en double dans le fichier fournisseur (lignes {", ".join(lignes)})'})
+            ecartees.add(ref)
+        elif quantite(qte) is None:
+            r.exclus.append({'reference': nom, 'raison': f'Quantité invalide « {qte} » (nombre entier positif attendu)'})
+            ecartees.add(ref)
         else:
-            stock[ref] = int(qte)
-    ecartees = doublons | {e['reference'] for e in r.exclus}
+            stock[ref] = (quantite(qte), nom)
 
     # 2. Export Shopify : on parcourt chaque variante
-    skus = reference(shopify[COL_SKU])
+    skus, noms = cle(shopify[COL_SKU]), propre(shopify[COL_SKU])
     doublons_shop = set(skus[skus.duplicated(keep=False) & (skus != '')])
-    a_exporter = []
     for idx, sku in skus.items():
+        nom = noms[idx]
         if not sku or sku in ecartees:
             continue
         if sku in doublons_shop:
-            if sku not in {e['reference'] for e in r.exclus}:
-                r.exclus.append({'reference': sku, 'raison': 'SKU présent plusieurs fois dans l’export Shopify'})
+            if nom not in {e['reference'] for e in r.exclus}:
+                r.exclus.append({'reference': nom, 'raison': 'SKU présent plusieurs fois dans l’export Shopify'})
             continue
         if sku not in stock:
-            r.absents.append(sku)  # on ne met PAS le stock à zéro : on le signale seulement
+            r.absents.append(nom)  # on ne met PAS le stock à zéro : on le signale seulement
             continue
         actuel = shopify.at[idx, COL_ACTUEL].strip()
-        nouveau = stock[sku]
+        nouveau = stock[sku][0]
         if actuel != 'Not stocked' and not re.fullmatch(r'-?\d+', actuel):
-            r.exclus.append({'reference': sku, 'raison': f'Stock actuel illisible dans l’export Shopify « {actuel} »'})
+            r.exclus.append({'reference': nom, 'raison': f'Stock actuel illisible dans l’export Shopify « {actuel} »'})
             continue
         if actuel == str(nouveau):
             r.inchanges += 1
             continue
         produit = shopify.at[idx, 'Title'] if 'Title' in shopify.columns else ''
-        r.changements.append({'sku': sku, 'produit': produit, 'actuel': actuel, 'nouveau': nouveau})
-        a_exporter.append((idx, nouveau))
+        r.changements.append({'sku': nom, 'produit': produit, 'actuel': actuel, 'nouveau': nouveau,
+                              'alerte': alerte(actuel, nouveau), 'ligne': idx})
 
-    r.inconnus = [ref for ref in stock if ref not in set(skus)]
-
-    # 3. CSV final : mêmes colonnes que l'export, seulement les lignes à modifier, « On hand (new) » rempli
-    sortie = shopify.loc[[idx for idx, _ in a_exporter]].copy()
-    for idx, nouveau in a_exporter:
-        sortie.at[idx, COL_NOUVEAU] = str(nouveau)
-    r.csv = sortie.to_csv(index=False).encode('utf-8')
+    r.inconnus = [nom for ref, (_, nom) in stock.items() if ref not in set(skus)]
     return r
 
 
-def rapport_excel(r):
+def fichier_csv(r, refuses=()):
+    """CSV final : mêmes colonnes que l'export, seulement les changements gardés, « On hand (new) » rempli."""
+    gardes = [c for c in r.changements if c['sku'] not in refuses]
+    sortie = r.export.loc[[c['ligne'] for c in gardes]].copy()
+    for c in gardes:
+        sortie.at[c['ligne'], COL_NOUVEAU] = str(c['nouveau'])
+    return sortie.to_csv(index=False).encode('utf-8')
+
+
+def rapport_excel(r, refuses=()):
     """Tout le résultat dans un Excel lisible par le commerçant (et à renvoyer au fournisseur pour les erreurs)."""
-    lignes = ([{'Référence': c['sku'], 'Produit': c['produit'], 'Résultat': 'Mise à jour', 'Détail': f"{c['actuel']} → {c['nouveau']}"}
+    def detail(c):
+        return f"{c['actuel']} → {c['nouveau']}" + (f" (⚠️ {c['alerte']})" if c['alerte'] else '')
+    lignes = ([{'Référence': c['sku'], 'Produit': c['produit'],
+                'Résultat': 'Refusé par le commerçant' if c['sku'] in refuses else 'Mise à jour', 'Détail': detail(c)}
                for c in r.changements]
               + [{'Référence': e['reference'], 'Produit': '', 'Résultat': 'Exclu', 'Détail': e['raison']} for e in r.exclus]
               + [{'Référence': s, 'Produit': '', 'Résultat': 'Absent du fichier fournisseur', 'Détail': 'Stock laissé tel quel'}

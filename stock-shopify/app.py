@@ -5,7 +5,7 @@ Lancer avec :  streamlit run app.py
 import pandas as pd
 import streamlit as st
 
-from traitement import COL_QTE_FOURNISSEUR, COL_REF_FOURNISSEUR, rapport_excel, traiter
+from traitement import COL_QTE_FOURNISSEUR, COL_REF_FOURNISSEUR, fichier_csv, rapport_excel, traiter
 
 st.set_page_config(page_title='Stock fournisseur → Shopify', page_icon='📦')
 st.title('📦 Stock fournisseur → Shopify')
@@ -29,9 +29,18 @@ if fournisseur and shopify:
     d.metric('Absents chez le fournisseur', len(r.absents))
 
     st.subheader('Changements proposés')
+    refuses = set()
     if r.changements:
-        st.dataframe(pd.DataFrame([{'Référence': x['sku'], 'Produit': x['produit'], 'Changement': f"{x['actuel']} → {x['nouveau']}"}
-                                   for x in r.changements]), hide_index=True, use_container_width=True)
+        alertes = sum(1 for x in r.changements if x['alerte'])
+        if alertes:
+            st.warning(f'{alertes} changement(s) très important(s) : vérifiez qu’il ne s’agit pas d’une erreur du fournisseur.')
+        st.caption('Décochez une ligne pour ne pas l’inclure dans le fichier.')
+        tableau = st.data_editor(
+            pd.DataFrame([{'Appliquer': True, 'Référence': x['sku'], 'Produit': x['produit'],
+                           'Changement': f"{x['actuel']} → {x['nouveau']}", 'Alerte': f"⚠️ {x['alerte']}" if x['alerte'] else ''}
+                          for x in r.changements]),
+            hide_index=True, use_container_width=True, disabled=['Référence', 'Produit', 'Changement', 'Alerte'])
+        refuses = set(tableau.loc[~tableau['Appliquer'], 'Référence'])
     else:
         st.info('Aucun stock à mettre à jour.')
 
@@ -47,9 +56,9 @@ if fournisseur and shopify:
         st.write(', '.join(r.inconnus))
 
     gauche, droite = st.columns(2)
-    gauche.download_button('⬇️ Télécharger le CSV à importer dans Shopify', r.csv, 'inventaire_a_importer.csv', 'text/csv',
-                           disabled=not r.changements, type='primary')
-    droite.download_button('📄 Exporter le rapport (Excel)', rapport_excel(r), 'rapport_stock.xlsx',
+    gauche.download_button('⬇️ Télécharger le CSV à importer dans Shopify', fichier_csv(r, refuses), 'inventaire_a_importer.csv',
+                           'text/csv', disabled=len(r.changements) == len(refuses), type='primary')
+    droite.download_button('📄 Exporter le rapport (Excel)', rapport_excel(r, refuses), 'rapport_stock.xlsx',
                            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
     st.caption('Puis dans Shopify : Produits › Inventaire › Importer. Si le stock a bougé depuis l’export, '
                'Shopify refuse les lignes concernées (comparaison avec « On hand (current) ») : refaites un export.')

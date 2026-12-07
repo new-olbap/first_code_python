@@ -35,6 +35,11 @@ Pour chaque référence (SKU) de la boutique :
 | référence absente du fichier fournisseur | signalée, **stock laissé tel quel** (jamais mis à 0) |
 | référence en double, quantité invalide (texte, décimale, négative) | **exclue**, avec la raison |
 | référence fournisseur inconnue de la boutique | signalée, ignorée |
+| variation très forte (stock ÷5 ou ×5, et au moins 10 unités d'écart) | proposée avec une **alerte ⚠️** |
+
+Les références sont comparées sans tenir compte des majuscules ni des espaces (`ped-102 ` = `PED-102`).
+Les quantités au format français sont acceptées (`4,0`, `1 200`). Le commerçant peut **décocher** un changement
+pour le retirer du CSV, et **exporter un rapport Excel** de tout le traitement.
 
 Le CSV final garde exactement les colonnes de l'export Shopify, avec seulement les lignes à modifier.
 `On hand (current)` est conservé : Shopify s'en sert pour refuser une ligne si le stock a changé depuis l'export.
