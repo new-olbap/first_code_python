@@ -1,88 +1,45 @@
-# Jeu de survie Roblox (prototype)
+# Flo — l'assistant des artisans
 
-Prototype d'un jeu de survie multijoueur inspiré de Rust, d'après le Game Design Document.
-Il correspond à l'**étape 1 du plan de développement** : une petite carte (forêt + ville),
-ramasser une arme au sol, tirer, un type de monstre, la mort et la réapparition.
-Le cycle jour/nuit (étape 2) est déjà inclus.
+**Flo aide les artisans (chauffagistes, plombiers, électriciens) à ne plus perdre de clients ni d'entretiens.** Les clients réservent en ligne, les rappels partent tout seuls, et une IA lit la boîte mail pour retrouver ce qui a été oublié : les demandes sans réponse, les devis jamais relancés, les entretiens à prévoir.
 
-## Contenu du prototype
+👉 **Démo en ligne : [flo-theta-gray.vercel.app/decouvrir](https://flo-theta-gray.vercel.app/decouvrir)** (bouton « Voir la démo », sans inscription)
 
-| Système | Ce qui marche |
+![Le site de Flo](docs/flo-site.png)
+
+## Pourquoi Flo
+
+Pendant un stage chez un chauffagiste, j'ai vu les secrétaires passer des heures au téléphone pour rappeler aux clients leur entretien annuel. Flo fait ce travail à leur place.
+
+## Ce que fait Flo
+
+![Écrans de Flo : accueil, demandes résumées par l'IA, relances, réservation](docs/flo-ecrans.png)
+
+| Pour qui | Ce que Flo fait |
 | --- | --- |
-| Carte | Forêt de départ (arbres, rochers), chemin, ville avec 12 bâtiments à visiter et des voitures pour se cacher. Tout est généré par le code. |
-| Armes | Couteau, Batte, Machette (corps à corps), Pistolet, Fusil à pompe, Fusil d'assaut. 4 raretés avec leur couleur. Chargeur, réserve, rechargement, dispersion, tir automatique, bonus de dégâts à la tête. |
-| Butin | Armes posées au sol (forêt : surtout des armes blanches ; ville : des armes à feu). Elles réapparaissent après 90 s. Ramasser une arme qu'on a déjà donne des munitions. |
-| Monstres | Rôdeurs : ils errent, chassent les joueurs proches et sont **attirés par le bruit des tirs**. |
-| Jour/nuit | 20 min de jour et 10 min de nuit. La nuit, il y a deux fois plus de monstres, plus forts et plus rapides. Ils disparaissent à l'aube s'ils ne chassent personne. |
-| Mort | Écran « Tu es mort », qui affiche par qui on a été tué, puis réapparition après 5 s dans la forêt. On perd ses armes. |
-| Combat entre joueurs | Activé, comme dans Rust. Le serveur vérifie chaque tir (anti-triche). |
+| **Le client de l'artisan** | Réserve en ligne sur une page au nom de l'artisan (prestation, jour, matin ou après-midi, heure), reçoit un SMS de confirmation et un rappel la veille, peut annuler ou déplacer depuis un lien. |
+| **L'artisan** | Agenda d'équipe (une couleur par personne), synchronisé avec Google Agenda, iPhone et Outlook. Ses moments déjà pris dans son agenda ne sont jamais proposés en ligne. |
+| **La « secrétaire IA »** | Lit la boîte mail (IMAP) et retrouve les **demandes sans réponse**, les **devis envoyés jamais relancés** et les **entretiens** cachés dans les factures. Tout arrive dans « À relancer », avec le message déjà écrit. |
+| **Le suivi** | Relance automatique de l'entretien annuel par SMS, demande d'avis Google, point du matin par e-mail, statistiques. |
 
-**Commandes :** clic pour attaquer (maintenir pour le fusil d'assaut), `R` pour recharger,
-`E` pour ramasser, `1` à `9` pour changer d'arme. Sur mobile, on touche l'écran et un bouton « Recharger » apparaît.
+## Technique
 
-## Organisation du code
+- **Next.js 15** (App Router, server actions) et **TypeScript**, déployé sur **Vercel** (tâches planifiées pour les rappels).
+- **Supabase / PostgreSQL** : sécurité au niveau des lignes (RLS) pour isoler chaque entreprise, fonctions SQL protégées par secret, 19 migrations et leurs tests SQL.
+- **IA** : API compatible OpenAI (DeepSeek ou Mistral), réponse en JSON vérifiée champ par champ avant d'être enregistrée.
+- **Boîte mail** : IMAP en lecture seule (`imapflow`), mot de passe d'application chiffré en AES-256-GCM.
+- **SMS et e-mails** : Brevo. **Agendas** : flux iCal (`ical.js`).
+- Tests : scripts Node (dates, e-mails, IA, agendas) et tests SQL qui s'annulent à la fin.
 
-```
-default.project.json          projet Rojo (relie les fichiers à Roblox Studio)
-src/
-  shared/                     -> ReplicatedStorage.Shared (utilisé par serveur ET client)
-    Config.lua                tous les chiffres d'équilibrage : armes, zones, monstres, jour/nuit
-    Remotes.lua               communication client <-> serveur
-  server/                     -> ServerScriptService.Server
-    init.server.lua           démarrage du serveur
-    MapBuilder.lua            construction de la carte
-    DayNight.lua              cycle jour/nuit
-    WeaponService.lua         armes, tirs, rechargement
-    LootService.lua           armes au sol à ramasser
-    MonsterService.lua        apparition et intelligence des Rôdeurs
-    Combat.lua                dégâts et recherche de cibles
-  client/                     -> StarterPlayerScripts.Client
-    init.client.lua           démarrage du client
-    WeaponController.lua      clic, tir automatique, rechargement
-    Effects.lua               traînées de balles, flash du canon
-    Hud.lua                   vie, munitions, heure, messages, écran de mort
-```
+Le code de l'application est dans [`flo/`](flo/), avec son guide d'installation : [`flo/README.md`](flo/README.md).
 
-Pour équilibrer le jeu (dégâts, nombre de monstres, durée de la nuit...), il suffit de modifier `src/shared/Config.lua`.
+## Ce que j'ai appris
 
-## Lancer le jeu dans Roblox Studio
+Construire le produit était la partie facile. Le vrai défi, c'est de faire changer les habitudes de quelqu'un qui n'a pas le temps : un artisan sur un chantier ne veut pas d'une appli de plus. Flo est en pause pour l'instant.
 
-### Méthode recommandée : Rojo
+## Autres projets dans ce dépôt
 
-[Rojo](https://rojo.space) synchronise les fichiers de ce dossier avec Roblox Studio.
+- [**Jeu de survie multijoueur sur Roblox**](jeu-roblox/) : prototype inspiré de Rust (carte générée par le code, armes, monstres attirés par le bruit, cycle jour/nuit, tirs vérifiés par le serveur). Luau et Rojo.
 
-1. Installe l'extension **Rojo** dans VS Code et le **plugin Rojo** dans Roblox Studio.
-2. Dans Roblox Studio, crée une nouvelle place à partir du modèle **Baseplate**.
-3. Dans VS Code, ouvre ce dossier, puis lance la commande « Rojo: Open menu » et clique sur **Start** pour `default.project.json`.
-4. Dans Studio, ouvre le plugin Rojo et clique sur **Connect**.
-5. Appuie sur **Play**.
+---
 
-### Méthode sans outil : copier-coller
-
-Recrée cette arborescence dans l'Explorateur de Studio, en respectant **exactement** les noms, puis colle le contenu de chaque fichier :
-
-- `ReplicatedStorage` > **Folder** `Shared`
-  - **ModuleScript** `Config` ← `src/shared/Config.lua`
-  - **ModuleScript** `Remotes` ← `src/shared/Remotes.lua`
-- `ServerScriptService` > **Script** `Server` ← `src/server/init.server.lua`
-  - dedans, un **ModuleScript** par fichier : `MapBuilder`, `DayNight`, `WeaponService`, `LootService`, `MonsterService`, `Combat`
-- `StarterPlayer` > `StarterPlayerScripts` > **LocalScript** `Client` ← `src/client/init.client.lua`
-  - dedans, un **ModuleScript** par fichier : `Hud`, `Effects`, `WeaponController`
-
-> Au démarrage, le script supprime la `Baseplate` et la `SpawnLocation` du modèle de base de Studio pour les remplacer par sa propre carte.
-
-Pour tester à plusieurs : onglet **Test** > **Clients and Servers** > 2 joueurs > **Start**.
-
-## Prochaines étapes (plan du GDD)
-
-- [x] 1. Prototype : petite carte, ramasser une arme, tirer, un monstre, mort et réapparition
-- [ ] 2. Survie : inventaire, fouille de conteneurs, butin par zone, faim et soif (jour/nuit déjà fait)
-- [ ] 3. Classes : classes de loot et de combat
-- [ ] 4. Social : équipes, réputation, primes, zone sûre
-- [ ] 5. Construction : bases simples, établi, coffres
-- [ ] 6. Raids et contenu : raids, accessoires, nouvelles zones, boss, événements
-- [ ] 7. Lancement : équilibrage, cosmétiques, publication
-
-Améliorations possibles pour le prototype : animations et sons pour les monstres et les armes
-(il faut des ID d'assets Roblox), modèles 3D pour les armes, et le PathfindingService
-pour que les monstres contournent les murs au lieu de foncer droit dessus.
+Créé à Bordeaux par Alexandre, lycéen, avec l'aide de l'IA (Claude) pour coder.
