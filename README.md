@@ -36,9 +36,9 @@ Le code de l'application est dans [`flo/`](flo/), avec son guide d'installation 
 
 Construire le produit était la partie facile. Le vrai défi, c'est de faire changer les habitudes de quelqu'un qui n'a pas le temps : un artisan sur un chantier ne veut pas d'une appli de plus. Flo est en pause pour l'instant.
 
-## Autres projets dans ce dépôt
+## Mes autres projets
 
-- [**Jeu de survie multijoueur sur Roblox**](jeu-roblox/) : prototype inspiré de Rust (carte générée par le code, armes, monstres attirés par le bruit, cycle jour/nuit, tirs vérifiés par le serveur). Luau et Rojo.
+Chacun a son propre dépôt sur [mon profil GitHub](https://github.com/new-olbap) : **Abyss** (jeu Roblox d'exploration), **stock-shopify** (stock fournisseur → inventaire Shopify) et **edits** (montage automatique d'edits vidéo).
 
 ---
 
