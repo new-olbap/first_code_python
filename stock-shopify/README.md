@@ -1,0 +1,50 @@
+# Stock fournisseur → Shopify (prototype)
+
+Transforme le fichier de stock d'un fournisseur en CSV prêt à importer dans Shopify.
+Le commerçant vérifie les changements proposés, télécharge le CSV et l'importe lui-même.
+
+## Lancer la démo
+
+```
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+La page s'ouvre dans le navigateur. Ajoutez `exemples/fournisseur.xlsx` puis `exemples/export_shopify.csv`.
+
+Vérifier le traitement : `python -m pytest -q`
+
+## Les deux fichiers
+
+**Fichier fournisseur** (Excel `.xlsx` ou CSV, première feuille) : une colonne `Référence` et une colonne `Quantité`.
+Les autres colonnes sont ignorées. Les noms des colonnes se changent en haut de `traitement.py` (c'est la
+« configuration » propre à chaque fournisseur).
+
+**Export Shopify** : Produits › Inventaire › Exporter, option **All states**, **un seul emplacement**, en CSV.
+L'outil lit `SKU`, `Location`, `On hand (current)` et ne remplit que `On hand (new)`.
+
+## Ce que fait le traitement
+
+Pour chaque référence (SKU) de la boutique :
+
+| Cas | Résultat |
+|---|---|
+| quantité fournisseur différente | ajoutée au CSV, ex. `PED-102 | 12 → 4` |
+| `0` écrit dans le fichier fournisseur | ajoutée au CSV (`7 → 0`) |
+| même quantité | rien à faire |
+| référence absente du fichier fournisseur | signalée, **stock laissé tel quel** (jamais mis à 0) |
+| référence en double, quantité invalide (texte, décimale, négative) | **exclue**, avec la raison |
+| référence fournisseur inconnue de la boutique | signalée, ignorée |
+
+Le CSV final garde exactement les colonnes de l'export Shopify, avec seulement les lignes à modifier.
+`On hand (current)` est conservé : Shopify s'en sert pour refuser une ligne si le stock a changé depuis l'export.
+
+Les références restent du texte de bout en bout (`00451` ne devient pas `451`). Attention : si le fournisseur
+tape `00451` dans une cellule Excel au format « Nombre », Excel a déjà supprimé les zéros dans le fichier.
+
+## Limites volontaires de la version 1
+
+Un format fournisseur, un emplacement, uniquement les quantités. Pas de connexion à Shopify, pas de mise à jour
+automatique, pas de prix, pas de comptes.
+
+Format vérifié sur la doc Shopify « Exporting and importing inventory with a CSV file » (décembre 2026).

@@ -1,0 +1,52 @@
+"""Page unique : ajout des deux fichiers, aperçu des changements, téléchargement du CSV pour Shopify.
+
+Lancer avec :  streamlit run app.py
+"""
+import pandas as pd
+import streamlit as st
+
+from traitement import COL_QTE_FOURNISSEUR, COL_REF_FOURNISSEUR, traiter
+
+st.set_page_config(page_title='Stock fournisseur → Shopify', page_icon='📦')
+st.title('📦 Stock fournisseur → Shopify')
+st.caption(f'Fichier fournisseur attendu : colonnes « {COL_REF_FOURNISSEUR} » et « {COL_QTE_FOURNISSEUR} ». '
+           'Export Shopify : Produits › Inventaire › Exporter, option « All states », un seul emplacement.')
+
+fournisseur = st.file_uploader('1. Fichier du fournisseur (Excel .xlsx ou CSV)', type=['xlsx', 'csv'])
+shopify = st.file_uploader('2. Export d’inventaire Shopify (CSV)', type=['csv'])
+
+if fournisseur and shopify:
+    try:
+        r = traiter(fournisseur, fournisseur.name, shopify)
+    except ValueError as erreur:
+        st.error(str(erreur))
+        st.stop()
+
+    a, b, c, d = st.columns(4)
+    a.metric('Mises à jour', len(r.changements))
+    b.metric('Inchangés', r.inchanges)
+    c.metric('Exclus', len(r.exclus))
+    d.metric('Absents chez le fournisseur', len(r.absents))
+
+    st.subheader('Changements proposés')
+    if r.changements:
+        st.dataframe(pd.DataFrame([{'Référence': x['sku'], 'Produit': x['produit'], 'Changement': f"{x['actuel']} → {x['nouveau']}"}
+                                   for x in r.changements]), hide_index=True, use_container_width=True)
+    else:
+        st.info('Aucun stock à mettre à jour.')
+
+    if r.exclus:
+        st.subheader('⚠️ Lignes exclues du CSV')
+        st.dataframe(pd.DataFrame(r.exclus).rename(columns={'reference': 'Référence', 'raison': 'Raison'}),
+                     hide_index=True, use_container_width=True)
+    if r.absents:
+        st.subheader('Absentes du fichier fournisseur (stock laissé tel quel)')
+        st.write(', '.join(r.absents))
+    if r.inconnus:
+        st.subheader('Références fournisseur inconnues de la boutique (ignorées)')
+        st.write(', '.join(r.inconnus))
+
+    st.download_button('⬇️ Télécharger le CSV à importer dans Shopify', r.csv, 'inventaire_a_importer.csv', 'text/csv',
+                       disabled=not r.changements, type='primary')
+    st.caption('Puis dans Shopify : Produits › Inventaire › Importer. Si le stock a bougé depuis l’export, '
+               'Shopify refuse les lignes concernées (comparaison avec « On hand (current) ») : refaites un export.')
