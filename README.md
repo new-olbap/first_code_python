@@ -32,6 +32,8 @@ Pendant un stage chez un chauffagiste, j'ai vu les secrétaires passer des heure
 
 Le code de l'application est dans [`flo/`](flo/), avec son guide d'installation : [`flo/README.md`](flo/README.md).
 
+Les choix techniques et les bugs résolus sont expliqués dans [PROCESS.md](PROCESS.md).
+
 ## Ce que j'ai appris
 
 Construire le produit était la partie facile. Le vrai défi, c'est de faire changer les habitudes de quelqu'un qui n'a pas le temps : un artisan sur un chantier ne veut pas d'une appli de plus. Flo est en pause pour l'instant.
